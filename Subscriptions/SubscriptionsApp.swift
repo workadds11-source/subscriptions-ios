@@ -106,10 +106,10 @@ struct GlassSurface<S: InsettableShape>: ViewModifier {
                 .background(Color.white.opacity(tint == nil ? 0.52 : 0.62), in: shape)
                 .glassEffect(.regular.tint((tint ?? .white).opacity(tint == nil ? 0.25 : 0.22)), in: shape)
                 .overlay(shape.strokeBorder(
-                    LinearGradient(colors: [.white.opacity(colorScheme == .dark ? 0.35 : 0.95), Theme.ink.opacity(0.10), .white.opacity(colorScheme == .dark ? 0.18 : 0.65)],
+                    LinearGradient(colors: [.white.opacity(0.55), Theme.ink.opacity(0.10), .white.opacity(0.35)],
                                    startPoint: .top, endPoint: .bottom),
                     lineWidth: increasedContrast ? 1.4 : 0.8))
-                .shadow(color: Theme.goldDeep.opacity(colorScheme == .dark ? 0.35 : 0.16), radius: 22, y: 12)
+                .shadow(color: Theme.goldDeep.opacity(0.22), radius: 22, y: 12)
         } else {
             content
                 .background {
@@ -123,9 +123,9 @@ struct GlassSurface<S: InsettableShape>: ViewModifier {
                         startPoint: .top, endPoint: .center))
                 }
                 .overlay(shape.strokeBorder(
-                    LinearGradient(colors: [.white.opacity(colorScheme == .dark ? 0.35 : 0.95),
+                    LinearGradient(colors: [.white.opacity(0.55),
                                             Theme.ink.opacity(increasedContrast ? 0.28 : 0.10),
-                                            .white.opacity(colorScheme == .dark ? 0.18 : 0.60)],
+                                            .white.opacity(0.35)],
                                    startPoint: .top, endPoint: .bottom),
                     lineWidth: increasedContrast ? 1.4 : 0.8))
                 .shadow(color: Theme.goldDeep.opacity(0.16), radius: 22, y: 12)

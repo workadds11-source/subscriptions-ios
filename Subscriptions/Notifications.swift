@@ -1,5 +1,5 @@
 import Foundation
-import UserNotifications
+@preconcurrency import UserNotifications
 
 /// Local notifications: renewal & installment reminders (day before + day of,
 /// 9:00 Asia/Riyadh device time) and an on-hold payment alert.
@@ -50,7 +50,8 @@ enum NotificationManager {
         let center = UNUserNotificationCenter.current()
         center.getPendingNotificationRequests { pending in
             let ours = pending.map(\.identifier).filter { $0.hasPrefix("mosab-money-") }
-            center.removePendingNotificationRequests(withIdentifiers: ours)
+            UNUserNotificationCenter.current()
+                .removePendingNotificationRequests(withIdentifiers: ours)
             guard enabled else { return }
             Task {
                 guard await requestPermission() else { return }

@@ -16,7 +16,7 @@ workflows:
       - name: Build unsigned
         script: |
           set -euo pipefail
-          xcodebuild -project Subscriptions.xcodeproj -scheme Subscriptions -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+          xcodebuild -quiet -project Subscriptions.xcodeproj -scheme Subscriptions -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
           echo "=== Build products ==="
           ls -la build/Build/Products/Release-iphoneos/ || true
           find build/Build/Products -maxdepth 3 -print || true
