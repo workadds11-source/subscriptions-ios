@@ -1,0 +1,1303 @@
+import SwiftUI
+import Charts
+
+// MARK: - Home
+
+struct HomeView: View {
+    @EnvironmentObject var store: Store
+    @Binding var tab: Int
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var alerts: [Subscription] { store.items.filter { $0.status == .onHold } }
+    var nextRenewal: Subscription? { store.upcoming.first { ($0.daysLeft ?? -1) >= 0 } }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 18) {
+                    hero
+                    statTiles
+                    financeSection
+                    if !alerts.isEmpty { alertsSection }
+                    upcomingSection
+                    channelsSection
+                }
+                .padding(.horizontal, 16)
+                .padding(.bottom, 28)
+            }
+            .background(AmbientBackground())
+            .navigationTitle("اشتراكاتي")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { Task { await store.syncIfNeeded(force: true) } } label: {
+                        Image(systemName: "arrow.triangle.2.circlepath")
+                    }
+                    .accessibilityLabel("حدّث الآن")
+                }
+            }
+            .refreshable { await store.syncIfNeeded(force: true) }
+        }
+    }
+
+    private var hero: some View {
+        GlassCard(padding: 20, tint: Theme.gold) {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(alignment: .top) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Label("إجماليك الشهري المؤكد", systemImage: "creditcard.fill")
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(.secondary)
+                            .symbolRenderingMode(.hierarchical)
+                        Text(money(store.monthlyTotal))
+                            .font(.system(.largeTitle, design: .rounded).weight(.bold))
+                            .monospacedDigit()
+                            .contentTransition(.numericText())
+                        Text("السنوي \(money(store.monthlyTotal * 12))")
+                            .font(.subheadline).foregroundStyle(.secondary)
+                            .monospacedDigit()
+                    }
+                    Spacer()
+                    spendRing
+                }
+                Divider().overlay(Theme.ink.opacity(0.10))
+                HStack(spacing: 8) {
+                    Image(systemName: store.lastSync == nil ? "icloud.slash" : "checkmark.icloud.fill")
+                        .foregroundStyle(store.lastSync == nil ? Color.orange : Color.green)
+                    Text(store.syncState)
+                        .font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                    Spacer()
+                    if let next = nextRenewal {
+                        Label("\(next.name) \(daysText(next) ?? "")", systemImage: "bell.badge.fill")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(Theme.gold)
+                            .lineLimit(1)
+                    }
+                }
+            }
+        }
+        .animation(reduceMotion ? nil : .spring(response: 0.5, dampingFraction: 0.85),
+                   value: store.monthlyTotal)
+    }
+
+    /// Share of the monthly total taken by the single biggest subscription.
+    private var spendRing: some View {
+        let biggest = store.activePaid.compactMap(\.monthlyPrice).max() ?? 0
+        let fraction = store.monthlyTotal > 0 ? biggest / store.monthlyTotal : 0
+        return ZStack {
+            Circle().stroke(Theme.ink.opacity(0.10), lineWidth: 9)
+            Circle()
+                .trim(from: 0, to: max(0.02, fraction))
+                .stroke(Theme.accentGradient,
+                        style: StrokeStyle(lineWidth: 9, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+            VStack(spacing: 0) {
+                Text("\(Int((fraction * 100).rounded()))٪")
+                    .font(.subheadline.weight(.bold)).monospacedDigit()
+                Text("الأكبر").font(.caption2).foregroundStyle(.secondary)
+            }
+        }
+        .frame(width: 76, height: 76)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("أكبر اشتراك يمثل \(Int((fraction * 100).rounded())) بالمئة من إجماليك الشهري")
+    }
+
+    private var statTiles: some View {
+        HStack(spacing: 12) {
+            statTile("نشطة", store.items.filter { $0.status == .active }.count,
+                     "checkmark.circle.fill", .green)
+            statTile("متعثرة", alerts.count, "exclamationmark.triangle.fill", .red)
+            statTile("ملغية/منتهية",
+                     store.items.filter { $0.status == .cancelled || $0.status == .expired }.count,
+                     "xmark.circle.fill", .gray)
+            statTile("الكل", store.items.count, "rectangle.stack.fill", Theme.gold)
+        }
+    }
+
+    private func statTile(_ title: String, _ n: Int, _ icon: String, _ color: Color) -> some View {
+        Button { withAnimation { tab = 1 } } label: {
+            GlassCard(padding: 12) {
+                VStack(spacing: 5) {
+                    Image(systemName: icon)
+                        .font(.title3).foregroundStyle(color)
+                        .symbolRenderingMode(.hierarchical)
+                    Text("\(n)").font(.title2.weight(.bold)).monospacedDigit()
+                        .contentTransition(.numericText())
+                    Text(title).font(.caption2).foregroundStyle(.secondary)
+                        .lineLimit(1).minimumScaleFactor(0.8)
+                }
+                .frame(maxWidth: .infinity)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(title): \(n). اضغط لعرض الاشتراكات")
+    }
+
+
+    private var financeSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SectionHeader(title: "مالك هذا الشهر", icon: "wallet.pass.fill")
+            HStack(spacing: 12) {
+                Button { withAnimation { tab = 2 } } label: {
+                    GlassCard(padding: 14, tint: Theme.coral) {
+                        VStack(alignment: .leading, spacing: 5) {
+                            Label("المصاريف", systemImage: "bag.fill")
+                                .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                            Text(money(store.expensesThisMonth))
+                                .font(.title3.weight(.bold)).monospacedDigit()
+                            Text("\(store.expenses.filter { Calendar.current.isDate($0.dateValue ?? .distantPast, equalTo: Date(), toGranularity: .month) }.count) عملية")
+                                .font(.caption2).foregroundStyle(.secondary)
+                        }
+                    }
+                }.buttonStyle(.plain)
+                Button { withAnimation { tab = 3 } } label: {
+                    GlassCard(padding: 14, tint: Theme.violet) {
+                        VStack(alignment: .leading, spacing: 5) {
+                            Label("الأقساط الشهرية", systemImage: "calendar.badge.clock")
+                                .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                            Text(money(store.installmentsMonthlyTotal))
+                                .font(.title3.weight(.bold)).monospacedDigit()
+                            Text("المتبقي \(money(store.installmentsRemainingTotal))")
+                                .font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                        }
+                    }
+                }.buttonStyle(.plain)
+            }
+            if let due = store.nextInstallment {
+                Button { withAnimation { tab = 3 } } label: {
+                    GlassCard(tint: Theme.coral) {
+                        HStack(spacing: 12) {
+                            Image(systemName: "bell.badge.fill")
+                                .font(.title3).foregroundStyle(Theme.coral)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("أقرب قسط: \(due.platform) — \(due.title)")
+                                    .font(.subheadline.weight(.semibold)).lineLimit(1)
+                                Text("\(money(due.installmentAmount)) · \(due.nextDueText) · باقي \(due.remainingPayments) دفعات")
+                                    .font(.caption).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.left").font(.caption.weight(.bold))
+                                .foregroundStyle(.tertiary)
+                        }
+                    }
+                }.buttonStyle(.plain)
+            }
+        }
+    }
+
+    private var alertsSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SectionHeader(title: "تنبيهات تحتاج انتباهك", icon: "bell.badge.fill")
+            ForEach(alerts) { s in
+                NavigationLink { DetailView(s: s) } label: {
+                    GlassCard(tint: .red) {
+                        HStack(spacing: 12) {
+                            IconTile(s: s, size: 44)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(s.name).font(.body.weight(.semibold))
+                                Text(s.note).font(.caption).foregroundStyle(.secondary)
+                                    .lineLimit(3)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.left")
+                                .font(.caption.weight(.bold)).foregroundStyle(.tertiary)
+                        }
+                    }
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    private var upcomingSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                SectionHeader(title: "أقرب التجديدات", icon: "calendar.badge.clock")
+                Spacer()
+                Button("الكل") { withAnimation { tab = 4 } }
+                    .font(.subheadline.weight(.semibold))
+                    .frame(minHeight: 44)
+            }
+            GlassCard(padding: 8) {
+                VStack(spacing: 0) {
+                    let rows = Array(store.upcoming.prefix(6))
+                    if rows.isEmpty {
+                        emptyLine(icon: "calendar.badge.checkmark",
+                                  text: "لا تجديدات قادمة مسجلة")
+                    }
+                    ForEach(Array(rows.enumerated()), id: \.element.id) { idx, s in
+                        NavigationLink { DetailView(s: s) } label: {
+                            HStack(spacing: 10) {
+                                datePill(s)
+                                SubRow(s: s)
+                            }
+                            .padding(.horizontal, 8)
+                        }
+                        .buttonStyle(.plain)
+                        if idx < rows.count - 1 {
+                            Divider().overlay(Theme.ink.opacity(0.08)).padding(.leading, 72)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func datePill(_ s: Subscription) -> some View {
+        VStack(spacing: 0) {
+            Text(s.renewal.map { "\($0, format: .dateTime.day())" } ?? "—")
+                .font(.headline.weight(.bold)).monospacedDigit()
+            Text(s.renewal.map { "\($0, format: .dateTime.month(.abbreviated))" } ?? "")
+                .font(.caption2).foregroundStyle(.secondary)
+        }
+        .frame(width: 48, height: 52)
+        .glass(in: RoundedRectangle(cornerRadius: 14, style: .continuous),
+               tint: (s.daysLeft ?? 99) <= 3 ? .orange : nil)
+        .accessibilityHidden(true)
+    }
+
+    private var channelsSection: some View {
+        let channels = Dictionary(grouping: store.items.filter { $0.status == .active },
+                                  by: \.channel)
+            .map { ChannelStat(channel: $0.key, list: $0.value) }
+            .sorted { $0.list.count > $1.list.count }
+        return VStack(alignment: .leading, spacing: 10) {
+            SectionHeader(title: "قنوات فوترة النشطة", icon: "arrow.left.arrow.right.circle.fill")
+            GlassCard {
+                VStack(spacing: 12) {
+                    if channels.isEmpty {
+                        emptyLine(icon: "creditcard", text: "لا اشتراكات نشطة بعد")
+                    }
+                    ForEach(channels) { stat in
+                        let channel = stat.channel
+                        let list = stat.list
+                        HStack {
+                            Label(channel, systemImage: channelIcon(channel))
+                                .font(.subheadline)
+                            Spacer()
+                            Text("\(list.count)").font(.subheadline.weight(.bold)).monospacedDigit()
+                            Text(money(list.compactMap(\.monthlyPrice).reduce(0, +)))
+                                .font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                                .frame(minWidth: 86, alignment: .leading)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func channelIcon(_ c: String) -> String {
+        if c.contains("Apple") && c.contains("Google") { return "arrow.triangle.2.circlepath" }
+        if c.contains("Apple") { return "apple.logo" }
+        if c.contains("Google") { return "play.circle.fill" }
+        if c.contains("Stripe") || c.contains("Link") { return "link" }
+        return "creditcard.fill"
+    }
+
+    private func emptyLine(icon: String, text: String) -> some View {
+        Label(text, systemImage: icon)
+            .font(.subheadline).foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, minHeight: 44)
+    }
+}
+
+// MARK: - Subscriptions list
+
+enum SortMode: String, CaseIterable, Identifiable {
+    case renewal = "التجديد", price = "السعر", name = "الاسم"
+    var id: String { rawValue }
+    var icon: String {
+        switch self {
+        case .renewal: return "calendar"
+        case .price: return "banknote"
+        case .name: return "textformat.abc"
+        }
+    }
+}
+
+struct ListView: View {
+    @EnvironmentObject var store: Store
+    @State private var query = ""
+    @State private var statusFilter: SubStatus?
+    @State private var channelFilter: String?
+    @State private var sort: SortMode = .renewal
+    @State private var tableMode = false
+    @State private var editing: Subscription?
+    @State private var adding = false
+    @State private var pendingDelete: Subscription?
+
+    var channels: [String] {
+        Array(Set(store.items.map(\.channel))).sorted()
+    }
+
+    var filtered: [Subscription] {
+        var r = store.items
+        if let f = statusFilter { r = r.filter { $0.status == f } }
+        if let c = channelFilter { r = r.filter { $0.channel == c } }
+        if !query.isEmpty {
+            r = r.filter {
+                $0.name.localizedCaseInsensitiveContains(query)
+                    || $0.account.localizedCaseInsensitiveContains(query)
+                    || $0.category.contains(query)
+                    || $0.plan.localizedCaseInsensitiveContains(query)
+            }
+        }
+        switch sort {
+        case .price: return r.sorted { ($0.monthlyPrice ?? $0.price ?? 0) > ($1.monthlyPrice ?? $1.price ?? 0) }
+        case .name: return r.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+        case .renewal: return r.sorted { ($0.renewal ?? .distantFuture) < ($1.renewal ?? .distantFuture) }
+        }
+    }
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if filtered.isEmpty {
+                    ContentUnavailableView {
+                        Label(query.isEmpty ? "لا اشتراكات هنا" : "لا نتائج",
+                              systemImage: query.isEmpty ? "rectangle.stack.badge.minus" : "magnifyingglass")
+                    } description: {
+                        Text(query.isEmpty
+                             ? "جرّب فلتراً آخر، أو أضف اشتراكاً جديداً."
+                             : "لا شيء يطابق «\(query)». جرّب كلمة أخرى.")
+                    } actions: {
+                        if query.isEmpty {
+                            Button("إضافة اشتراك") { adding = true }
+                                .buttonStyle(GlassButtonStyle())
+                        } else {
+                            Button("مسح البحث والفلاتر") {
+                                query = ""; statusFilter = nil; channelFilter = nil
+                            }
+                            .buttonStyle(GlassButtonStyle())
+                        }
+                    }
+                } else if tableMode {
+                    tableList
+                } else {
+                    cardList
+                }
+            }
+            .background(AmbientBackground())
+            .navigationTitle("الاشتراكات")
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always),
+                        prompt: "ابحث بالاسم أو الحساب أو الفئة")
+            .safeAreaInset(edge: .top) { filterBar }
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Menu {
+                        Picker("الترتيب", selection: $sort) {
+                            ForEach(SortMode.allCases) {
+                                Label($0.rawValue, systemImage: $0.icon).tag($0)
+                            }
+                        }
+                        Divider()
+                        Toggle(isOn: $tableMode) {
+                            Label("عرض جدولي", systemImage: "tablecells")
+                        }
+                        Divider()
+                        Menu {
+                            Button("كل القنوات") { channelFilter = nil }
+                            ForEach(channels, id: \.self) { c in
+                                Button {
+                                    channelFilter = c
+                                } label: {
+                                    if channelFilter == c { Label(c, systemImage: "checkmark") }
+                                    else { Text(c) }
+                                }
+                            }
+                        } label: { Label("قناة الفوترة", systemImage: "creditcard") }
+                    } label: {
+                        Image(systemName: "line.3.horizontal.decrease.circle.fill")
+                    }
+                    .accessibilityLabel("الترتيب وخيارات العرض")
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { adding = true } label: {
+                        Image(systemName: "plus.circle.fill")
+                    }
+                    .accessibilityLabel("إضافة اشتراك")
+                }
+            }
+            .sheet(isPresented: $adding) { EditView(s: nil) }
+            .sheet(item: $editing) { s in EditView(s: s) }
+            .confirmationDialog("حذف «\(pendingDelete?.name ?? "")»؟",
+                                isPresented: Binding(get: { pendingDelete != nil },
+                                                     set: { if !$0 { pendingDelete = nil } }),
+                                titleVisibility: .visible) {
+                Button("حذف", role: .destructive) {
+                    if let s = pendingDelete { withAnimation { store.delete(s) } }
+                    pendingDelete = nil
+                }
+                Button("إلغاء", role: .cancel) { pendingDelete = nil }
+            } message: {
+                Text("سيُحذف من جهازك فقط.")
+            }
+            .sensoryFeedback(.selection, trigger: statusFilter)
+        }
+    }
+
+    private var filterBar: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                FilterChip(title: "الكل", icon: "rectangle.stack.fill",
+                           count: store.items.count, selected: statusFilter == nil) {
+                    statusFilter = nil
+                }
+                ForEach(SubStatus.allCases) { st in
+                    let n = store.items.filter { $0.status == st }.count
+                    if n > 0 {
+                        FilterChip(title: st.label, icon: st.icon, count: n,
+                                   color: st.color, selected: statusFilter == st) {
+                            statusFilter = statusFilter == st ? nil : st
+                        }
+                    }
+                }
+                if let c = channelFilter {
+                    FilterChip(title: c, icon: "xmark", selected: true) { channelFilter = nil }
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+        }
+        .background(.ultraThinMaterial)
+        .overlay(alignment: .bottom) { Divider().overlay(Theme.ink.opacity(0.08)) }
+    }
+
+    private var cardList: some View {
+        ScrollView {
+            LazyVStack(spacing: 12) {
+                resultCount
+                ForEach(filtered) { s in
+                    NavigationLink { DetailView(s: s) } label: {
+                        GlassCard(padding: 14) { SubRow(s: s) }
+                    }
+                    .buttonStyle(.plain)
+                    .contextMenu {
+                        Button { editing = s } label: { Label("تعديل", systemImage: "pencil") }
+                        Button(role: .destructive) { pendingDelete = s } label: {
+                            Label("حذف", systemImage: "trash")
+                        }
+                    }
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 28)
+        }
+        .refreshable { await store.syncIfNeeded(force: true) }
+    }
+
+    private var tableList: some View {
+        List {
+            Section {
+                ForEach(filtered) { s in
+                    NavigationLink { DetailView(s: s) } label: { SubRow(s: s) }
+                        .listRowBackground(Color.white.opacity(0.55))
+                        .swipeActions(edge: .trailing) {
+                            Button(role: .destructive) { pendingDelete = s } label: {
+                                Label("حذف", systemImage: "trash")
+                            }
+                            Button { editing = s } label: { Label("تعديل", systemImage: "pencil") }
+                                .tint(.orange)
+                        }
+                }
+            } header: {
+                Text("\(filtered.count) عنصراً · ترتيب: \(sort.rawValue)")
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .refreshable { await store.syncIfNeeded(force: true) }
+    }
+
+    private var resultCount: some View {
+        HStack {
+            Text("\(filtered.count) عنصراً")
+                .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+            Spacer()
+            Label(sort.rawValue, systemImage: sort.icon)
+                .font(.caption).foregroundStyle(.secondary)
+        }
+        .padding(.top, 4)
+    }
+}
+
+// MARK: - Detail
+
+struct DetailView: View {
+    let s: Subscription
+    @EnvironmentObject var store: Store
+    @Environment(\.dismiss) private var dismiss
+    @State private var editing = false
+    @State private var confirmDelete = false
+    var current: Subscription { store.items.first { $0.id == s.id } ?? s }
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 18) {
+                GlassCard(padding: 20, tint: current.status.color) {
+                    VStack(spacing: 12) {
+                        IconTile(s: current, size: 84)
+                        Text(current.name).font(.title2.weight(.bold))
+                            .multilineTextAlignment(.center)
+                        Text(current.plan).font(.subheadline).foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                        StatusBadge(status: current.status)
+                        if let p = current.price, p > 0 {
+                            Text("\(money(p)) / \(current.cycle)")
+                                .font(.title3.weight(.bold)).monospacedDigit()
+                            if let m = current.monthlyPrice, current.cycle != "شهري" {
+                                Text("يعادل \(money(m)) شهرياً")
+                                    .font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                            }
+                        }
+                        if current.renewal != nil {
+                            Label("\(dateText(current))\(daysText(current).map { " · \($0)" } ?? "")",
+                                  systemImage: "calendar.badge.clock")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(Theme.gold)
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+
+                GlassCard {
+                    VStack(spacing: 0) {
+                        infoRow("person.crop.circle.fill", "الحساب",
+                                current.account.isEmpty ? "—" : current.account)
+                        rowDivider
+                        infoRow("creditcard.fill", "قناة الفوترة", current.channel)
+                        rowDivider
+                        infoRow("tag.fill", "الفئة", current.category)
+                        rowDivider
+                        infoRow("arrow.triangle.2.circlepath", "الدورة", current.cycle)
+                        if !current.note.isEmpty {
+                            rowDivider
+                            infoRow("note.text", "ملاحظة", current.note)
+                        }
+                    }
+                }
+
+                Button { editing = true } label: {
+                    Label("تعديل الاشتراك", systemImage: "pencil")
+                }
+                .buttonStyle(GlassPrimaryButtonStyle())
+
+                Button(role: .destructive) { confirmDelete = true } label: {
+                    Label("حذف الاشتراك", systemImage: "trash")
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .buttonStyle(GlassButtonStyle())
+                .foregroundStyle(.red)
+            }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 28)
+        }
+        .background(AmbientBackground())
+        .navigationTitle(current.name)
+        .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $editing) { EditView(s: current) }
+        .confirmationDialog("حذف «\(current.name)»؟", isPresented: $confirmDelete,
+                            titleVisibility: .visible) {
+            Button("حذف", role: .destructive) { store.delete(current); dismiss() }
+            Button("إلغاء", role: .cancel) {}
+        } message: { Text("سيُحذف من جهازك فقط.") }
+    }
+
+    private var rowDivider: some View {
+        Divider().overlay(Theme.ink.opacity(0.08)).padding(.leading, 44)
+    }
+
+    private func infoRow(_ icon: String, _ key: String, _ value: String) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: icon)
+                .font(.body).foregroundStyle(Theme.gold)
+                .frame(width: 32, height: 32)
+                .background(Theme.gold.opacity(0.14),
+                            in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                .accessibilityHidden(true)
+            Text(key).foregroundStyle(.secondary)
+            Spacer(minLength: 12)
+            Text(value).multilineTextAlignment(.trailing)
+                .textSelection(.enabled)
+        }
+        .padding(.vertical, 10)
+        .frame(minHeight: 44)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+// MARK: - Add / Edit
+
+struct EditView: View {
+    let s: Subscription?
+    @EnvironmentObject var store: Store
+    @Environment(\.dismiss) private var dismiss
+    @State private var name = ""
+    @State private var account = ""
+    @State private var plan = ""
+    @State private var priceText = ""
+    @State private var cycle = "شهري"
+    @State private var status: SubStatus = .active
+    @State private var renewal = Date()
+    @State private var hasRenewal = false
+    @State private var note = ""
+
+    private let cycles = ["شهري", "سنوي", "أسبوعي", "مرة واحدة"]
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    field("الاسم", "rectangle.stack.fill", $name)
+                    field("الحساب", "person.crop.circle.fill", $account)
+                    field("الخطة", "list.bullet.rectangle.fill", $plan)
+                } header: { Text("الخدمة") }
+
+                Section {
+                    HStack {
+                        Label("السعر (ر.س)", systemImage: "banknote.fill")
+                        Spacer()
+                        TextField("0.00", text: $priceText)
+                            .keyboardType(.decimalPad)
+                            .multilineTextAlignment(.leading)
+                            .frame(maxWidth: 120)
+                    }
+                    Picker(selection: $cycle) {
+                        ForEach(cycles, id: \.self) { Text($0).tag($0) }
+                    } label: { Label("الدورة", systemImage: "arrow.triangle.2.circlepath") }
+                } header: { Text("السعر") }
+
+                Section {
+                    Picker(selection: $status) {
+                        ForEach(SubStatus.allCases) {
+                            Label($0.label, systemImage: $0.icon).tag($0)
+                        }
+                    } label: { Label("الحالة", systemImage: "checkmark.seal.fill") }
+                    Toggle(isOn: $hasRenewal) {
+                        Label("له تاريخ تجديد", systemImage: "calendar.badge.clock")
+                    }
+                    if hasRenewal {
+                        DatePicker(selection: $renewal, displayedComponents: .date) {
+                            Label("التجديد", systemImage: "calendar")
+                        }
+                    }
+                } header: { Text("الحالة والتجديد") }
+
+                Section {
+                    TextField("ملاحظة", text: $note, axis: .vertical)
+                        .lineLimit(2...5)
+                } header: { Text("ملاحظة") }
+            }
+            .scrollContentBackground(.hidden)
+            .background(AmbientBackground())
+            .navigationTitle(s == nil ? "اشتراك جديد" : "تعديل الاشتراك")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("إلغاء") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("حفظ") { save() }
+                        .fontWeight(.bold)
+                        .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
+                }
+            }
+            .onAppear(perform: load)
+        }
+        .presentationDetents([.large])
+        .presentationDragIndicator(.visible)
+    }
+
+    private func field(_ title: String, _ icon: String, _ text: Binding<String>) -> some View {
+        HStack {
+            Label(title, systemImage: icon).foregroundStyle(.secondary)
+            TextField(title, text: text).multilineTextAlignment(.leading)
+        }
+        .frame(minHeight: 44)
+    }
+
+    private func load() {
+        guard let s else { return }
+        name = s.name; account = s.account; plan = s.plan
+        priceText = s.price.map { String($0) } ?? ""
+        cycle = cycles.contains(s.cycle) ? s.cycle : "شهري"
+        status = s.status; note = s.note
+        if let r = s.renewal { renewal = r; hasRenewal = true }
+    }
+
+    private func save() {
+        let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"
+        f.timeZone = TimeZone(identifier: "Asia/Riyadh")
+        let item = Subscription(
+            id: s?.id ?? UUID().uuidString,
+            name: name.trimmingCharacters(in: .whitespaces),
+            account: account, plan: plan,
+            price: Double(priceText.replacingOccurrences(of: ",", with: ".")),
+            currency: s?.currency ?? "SAR", cycle: cycle,
+            status: status, renewalDate: hasRenewal ? f.string(from: renewal) : nil,
+            channel: s?.channel ?? "يدوي", category: s?.category ?? "أخرى",
+            note: note, userAdded: s?.userAdded ?? true)
+        withAnimation { store.upsert(item) }
+        dismiss()
+    }
+}
+
+// MARK: - Calendar
+
+struct CalendarView: View {
+    @EnvironmentObject var store: Store
+    @State private var month = Date()
+    @State private var selectedDay: Date?
+
+    private var cal: Calendar {
+        var c = Calendar(identifier: .gregorian)
+        c.locale = Locale(identifier: "ar_SA")
+        c.firstWeekday = 7 // Saturday
+        return c
+    }
+
+    private var days: [Date?] {
+        guard let range = cal.range(of: .day, in: .month, for: month),
+              let first = cal.date(from: cal.dateComponents([.year, .month], from: month))
+        else { return [] }
+        let lead = (cal.component(.weekday, from: first) - cal.firstWeekday + 7) % 7
+        return Array(repeating: nil, count: lead)
+            + range.compactMap { cal.date(byAdding: .day, value: $0 - 1, to: first) }
+    }
+
+    private func items(on day: Date) -> [Subscription] {
+        store.items.filter { s in
+            guard let r = s.renewal else { return false }
+            return cal.isDate(r, inSameDayAs: day)
+        }
+    }
+
+    private var monthItems: [Subscription] {
+        store.items.filter { s in
+            guard let r = s.renewal else { return false }
+            return cal.isDate(r, equalTo: month, toGranularity: .month)
+        }.sorted { ($0.renewal ?? .distantFuture) < ($1.renewal ?? .distantFuture) }
+    }
+
+    private var shownItems: [Subscription] {
+        if let d = selectedDay { return items(on: d) }
+        return monthItems
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 18) {
+                    GlassCard {
+                        VStack(spacing: 14) {
+                            monthHeader
+                            weekdayHeader
+                            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 7),
+                                      spacing: 6) {
+                                ForEach(Array(days.enumerated()), id: \.offset) { _, day in
+                                    if let day { dayCell(day) }
+                                    else { Color.clear.frame(height: 48) }
+                                }
+                            }
+                        }
+                    }
+
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack {
+                            SectionHeader(
+                                title: selectedDay.map {
+                                    "تجديدات \($0, format: .dateTime.day().month(.wide))"
+                                } ?? "تجديدات هذا الشهر",
+                                icon: "calendar.badge.clock")
+                            Spacer()
+                            if selectedDay != nil {
+                                Button("الشهر كله") { selectedDay = nil }
+                                    .font(.subheadline.weight(.semibold))
+                                    .frame(minHeight: 44)
+                            }
+                        }
+                        if shownItems.isEmpty {
+                            GlassCard {
+                                Label(selectedDay == nil
+                                      ? "لا تجديدات هذا الشهر"
+                                      : "لا تجديدات في هذا اليوم",
+                                      systemImage: "calendar.badge.checkmark")
+                                    .font(.subheadline).foregroundStyle(.secondary)
+                                    .frame(maxWidth: .infinity, minHeight: 44)
+                            }
+                        } else {
+                            ForEach(shownItems) { s in
+                                NavigationLink { DetailView(s: s) } label: {
+                                    GlassCard(padding: 14) { SubRow(s: s) }
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.bottom, 28)
+            }
+            .background(AmbientBackground())
+            .navigationTitle("تقويم التجديدات")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("اليوم") {
+                        withAnimation { month = Date(); selectedDay = Date() }
+                    }
+                    .fontWeight(.semibold)
+                }
+            }
+            .sensoryFeedback(.selection, trigger: selectedDay)
+        }
+    }
+
+    private var monthHeader: some View {
+        HStack {
+            Button {
+                withAnimation { month = cal.date(byAdding: .month, value: -1, to: month) ?? month }
+            } label: {
+                Image(systemName: "chevron.right.circle.fill").font(.title2)
+            }
+            .frame(width: 44, height: 44)
+            .accessibilityLabel("الشهر السابق")
+            Spacer()
+            VStack(spacing: 2) {
+                Text(month, format: .dateTime.month(.wide).year())
+                    .font(.headline)
+                Text("\(monthItems.count) تجديداً · \(money(monthItems.compactMap(\.monthlyPrice).reduce(0, +)))")
+                    .font(.caption).foregroundStyle(.secondary).monospacedDigit()
+            }
+            Spacer()
+            Button {
+                withAnimation { month = cal.date(byAdding: .month, value: 1, to: month) ?? month }
+            } label: {
+                Image(systemName: "chevron.left.circle.fill").font(.title2)
+            }
+            .frame(width: 44, height: 44)
+            .accessibilityLabel("الشهر التالي")
+        }
+    }
+
+    private var weekdayHeader: some View {
+        let symbols = (0..<7).map { i -> String in
+            let idx = (cal.firstWeekday - 1 + i) % 7
+            return cal.veryShortWeekdaySymbols[idx]
+        }
+        return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 7),
+                         spacing: 6) {
+            ForEach(Array(symbols.enumerated()), id: \.offset) { _, sym in
+                Text(sym).font(.caption2.weight(.bold)).foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    private func dayCell(_ day: Date) -> some View {
+        let dayItems = items(on: day)
+        let isToday = cal.isDateInToday(day)
+        let isSelected = selectedDay.map { cal.isDate($0, inSameDayAs: day) } ?? false
+        return Button {
+            withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) {
+                selectedDay = isSelected ? nil : day
+            }
+        } label: {
+            VStack(spacing: 3) {
+                Text("\(cal.component(.day, from: day))")
+                    .font(.subheadline.weight(isToday || isSelected ? .bold : .medium))
+                    .monospacedDigit()
+                    .foregroundStyle(isSelected ? .white : Theme.ink)
+                HStack(spacing: 3) {
+                    ForEach(Array(dayItems.prefix(3).enumerated()), id: \.offset) { _, s in
+                        Circle().fill(isSelected ? Color.black.opacity(0.55) : s.status.color)
+                            .frame(width: 5, height: 5)
+                    }
+                    if dayItems.isEmpty { Color.clear.frame(width: 5, height: 5) }
+                }
+            }
+            .frame(maxWidth: .infinity, minHeight: 48)
+            .background {
+                if isSelected {
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .fill(Theme.accentGradient)
+                        .shadow(color: Theme.gold.opacity(0.45), radius: 10, y: 5)
+                } else if isToday {
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .fill(Theme.gold.opacity(0.16))
+                        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .strokeBorder(Theme.gold.opacity(0.65), lineWidth: 1.2))
+                } else if !dayItems.isEmpty {
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .fill(Color.white.opacity(0.55))
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(day, format: .dateTime.day().month(.wide))\(dayItems.isEmpty ? "" : "، \(dayItems.count) تجديد")")
+        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
+    }
+}
+
+// MARK: - Stats
+
+struct StatsView: View {
+    @EnvironmentObject var store: Store
+
+    private var statusCounts: [StatusStat] {
+        SubStatus.allCases.compactMap { st in
+            let n = store.items.filter { $0.status == st }.count
+            return n > 0 ? StatusStat(status: st, count: n) : nil
+        }
+    }
+
+    private var categoryCounts: [CategoryStat] {
+        Dictionary(grouping: store.items, by: \.category)
+            .map { CategoryStat(category: $0.key, count: $0.value.count) }
+            .sorted { $0.count > $1.count }
+    }
+
+    private var cancelledSavings: Double {
+        store.items
+            .filter { $0.status == .cancelled || $0.status == .expired }
+            .compactMap(\.monthlyPrice).reduce(0, +)
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 18) {
+                    summaryCards
+                    statusChart
+                    topSpenders
+                    categoryChart
+                }
+                .padding(.horizontal, 16)
+                .padding(.bottom, 28)
+            }
+            .background(AmbientBackground())
+            .navigationTitle("الإحصائيات")
+        }
+    }
+
+    private var summaryCards: some View {
+        VStack(spacing: 12) {
+            HStack(spacing: 12) {
+                bigStat("الشهري المؤكد", money(store.monthlyTotal), "banknote.fill", Theme.gold)
+                bigStat("السنوي", money(store.monthlyTotal * 12), "calendar", .blue)
+            }
+            HStack(spacing: 12) {
+                bigStat("كل العناصر", "\(store.items.count)", "rectangle.stack.fill", .purple)
+                bigStat("توفير الملغية شهرياً", money(cancelledSavings),
+                        "leaf.fill", .green)
+            }
+        }
+    }
+
+    private func bigStat(_ title: String, _ value: String, _ icon: String, _ color: Color) -> some View {
+        GlassCard(padding: 14) {
+            VStack(alignment: .leading, spacing: 6) {
+                Label(title, systemImage: icon)
+                    .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                    .symbolRenderingMode(.hierarchical)
+                Text(value)
+                    .font(.system(.title3, design: .rounded).weight(.bold))
+                    .monospacedDigit().lineLimit(1).minimumScaleFactor(0.75)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var statusChart: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SectionHeader(title: "التوزيع حسب الحالة", icon: "chart.pie.fill")
+            GlassCard {
+                HStack(spacing: 16) {
+                    Chart(statusCounts) { stat in
+                        SectorMark(angle: .value("العدد", stat.count),
+                                   innerRadius: .ratio(0.62),
+                                   angularInset: 2)
+                            .cornerRadius(5)
+                            .foregroundStyle(stat.status.color)
+                    }
+                    .frame(width: 132, height: 132)
+                    .chartLegend(.hidden)
+                    .accessibilityLabel("رسم دائري لتوزيع الاشتراكات حسب الحالة")
+                    VStack(alignment: .leading, spacing: 8) {
+                        ForEach(statusCounts) { stat in
+                            HStack(spacing: 8) {
+                                Circle().fill(stat.status.color).frame(width: 9, height: 9)
+                                Text(stat.status.label).font(.caption)
+                                Spacer()
+                                Text("\(stat.count)").font(.caption.weight(.bold)).monospacedDigit()
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private var topSpenders: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SectionHeader(title: "أغلى الاشتراكات النشطة", icon: "crown.fill")
+            GlassCard {
+                let top = store.activePaid.sorted {
+                    ($0.monthlyPrice ?? 0) > ($1.monthlyPrice ?? 0)
+                }
+                if top.isEmpty {
+                    Label("لا اشتراكات نشطة مدفوعة", systemImage: "crown")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                } else {
+                    VStack(spacing: 14) {
+                        ForEach(Array(top.enumerated()), id: \.element.id) { idx, s in
+                            NavigationLink { DetailView(s: s) } label: {
+                                VStack(spacing: 6) {
+                                    HStack(spacing: 10) {
+                                        Text("\(idx + 1)")
+                                            .font(.caption.weight(.bold))
+                                            .frame(width: 24, height: 24)
+                                            .background(idx == 0 ? Theme.accentGradient
+                                                        : LinearGradient(colors: [Theme.ink.opacity(0.14)],
+                                                                         startPoint: .top, endPoint: .bottom),
+                                                        in: Circle())
+                                            .foregroundStyle(idx == 0
+                                                             ? .white
+                                                             : .primary)
+                                        IconTile(s: s, size: 36)
+                                        Text(s.name).font(.subheadline.weight(.semibold))
+                                            .lineLimit(1)
+                                        Spacer()
+                                        Text(money(s.monthlyPrice ?? 0))
+                                            .font(.subheadline.weight(.bold)).monospacedDigit()
+                                    }
+                                    ProgressView(value: s.monthlyPrice ?? 0,
+                                                 total: max(top.first?.monthlyPrice ?? 1, 0.01))
+                                        .tint(Theme.gold)
+                                }
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private var categoryChart: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SectionHeader(title: "حسب الفئة", icon: "tag.fill")
+            GlassCard {
+                Chart(categoryCounts) { stat in
+                    BarMark(x: .value("العدد", stat.count), y: .value("الفئة", stat.category))
+                        .cornerRadius(6)
+                        .foregroundStyle(Theme.accentGradient)
+                        .annotation(position: .trailing) {
+                            Text("\(stat.count)").font(.caption2.weight(.bold)).monospacedDigit()
+                        }
+                }
+                .frame(height: CGFloat(max(categoryCounts.count, 1)) * 30 + 12)
+                .chartXAxis(.hidden)
+                .chartYAxis {
+                    AxisMarks { _ in
+                        AxisValueLabel().font(.caption)
+                    }
+                }
+                .accessibilityLabel("رسم أعمدة لعدد الاشتراكات في كل فئة")
+            }
+        }
+    }
+}
+
+// MARK: - Settings
+
+struct SettingsView: View {
+    @EnvironmentObject var store: Store
+    @State private var showReset = false
+    @State private var syncing = false
+
+    var csv: String {
+        var lines = ["الخدمة,الحساب,الخطة,السعر,العملة,الدورة,الحالة,التجديد,القناة,الفئة"]
+        for s in store.items {
+            lines.append([s.name, s.account, s.plan,
+                          s.price.map { String($0) } ?? "", s.currency, s.cycle,
+                          s.status.label, s.renewalDate ?? "", s.channel, s.category]
+                .map { "\"\($0.replacingOccurrences(of: "\"", with: "\"\""))\"" }
+                .joined(separator: ","))
+        }
+        return lines.joined(separator: "\n")
+    }
+
+    var summary: String {
+        "مالي: اشتراكات \(money(store.monthlyTotal))/شهر، أقساط \(money(store.installmentsMonthlyTotal))/شهر (المتبقي \(money(store.installmentsRemainingTotal)))، مصاريف هذا الشهر \(money(store.expensesThisMonth))، اشتراكات نشطة \(store.items.filter { $0.status == .active }.count) من \(store.items.count)."
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 18) {
+                    syncSection
+                    exportSection
+                    dataSection
+                    aboutSection
+                }
+                .padding(.horizontal, 16)
+                .padding(.bottom, 28)
+            }
+            .background(AmbientBackground())
+            .navigationTitle("الإعدادات")
+            .confirmationDialog("استعادة البيانات الأصلية؟", isPresented: $showReset,
+                                titleVisibility: .visible) {
+                Button("استعادة", role: .destructive) {
+                    withAnimation { store.resetToSeed() }
+                }
+                Button("إلغاء", role: .cancel) {}
+            } message: {
+                Text("ستعود بيانات 2026-12-28 وتضيع تعديلاتك اليدوية.")
+            }
+        }
+    }
+
+    private var syncSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SectionHeader(title: "المزامنة اليومية", icon: "arrow.triangle.2.circlepath.circle.fill")
+            GlassCard {
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack(spacing: 10) {
+                        Image(systemName: store.lastSync == nil
+                              ? "icloud.slash" : "checkmark.icloud.fill")
+                            .font(.title2)
+                            .foregroundStyle(store.lastSync == nil ? Color.orange : Color.green)
+                            .symbolRenderingMode(.hierarchical)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(store.syncState).font(.subheadline.weight(.semibold))
+                            if let last = store.lastSync {
+                                Text("آخر مزامنة: \(last, format: .dateTime.day().month().hour().minute())")
+                                    .font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
+                        Spacer()
+                    }
+                    Button {
+                        syncing = true
+                        Task {
+                            await store.syncIfNeeded(force: true)
+                            syncing = false
+                        }
+                    } label: {
+                        if syncing {
+                            HStack(spacing: 8) {
+                                ProgressView().tint(.white)
+                                Text("جارٍ التحديث…")
+                            }
+                        } else {
+                            Label("حدّث الآن", systemImage: "arrow.triangle.2.circlepath")
+                        }
+                    }
+                    .buttonStyle(GlassPrimaryButtonStyle())
+                    .disabled(syncing)
+                    Label("يتحدث التطبيق تلقائياً عند الفتح إذا مرّ يوم على آخر مزامنة. ملف المزامنة لا يحتوي إيميلاتك أو بيانات الدفع، وتعديلاتك اليدوية محفوظة على جهازك.",
+                          systemImage: "lock.shield.fill")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+
+    private var exportSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SectionHeader(title: "تصدير ومشاركة", icon: "square.and.arrow.up.circle.fill")
+            GlassCard(padding: 8) {
+                VStack(spacing: 0) {
+                    ShareLink(item: csv) {
+                        settingsRow("tablecells.fill", "مشاركة CSV",
+                                    "جدول الاشتراكات (والمصاريف والأقساط في ملخص المشاركة)", .green)
+                    }
+                    Divider().overlay(Theme.ink.opacity(0.08)).padding(.leading, 60)
+                    ShareLink(item: summary) {
+                        settingsRow("text.bubble.fill", "مشاركة ملخص",
+                                    "الإجمالي والعدادات", .blue)
+                    }
+                }
+            }
+        }
+    }
+
+    private var dataSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SectionHeader(title: "البيانات", icon: "externaldrive.fill")
+            GlassCard(padding: 8) {
+                VStack(spacing: 0) {
+                    settingsRow("rectangle.stack.fill", "كل العناصر",
+                                "\(store.items.count) اشتراكاً · \(store.expenses.count) مصروفاً · \(store.installments.count) خطة أقساط", .purple, chevron: false)
+                    Divider().overlay(Theme.ink.opacity(0.08)).padding(.leading, 60)
+                    Button(role: .destructive) { showReset = true } label: {
+                        settingsRow("arrow.counterclockwise.circle.fill",
+                                    "استعادة البيانات الأصلية",
+                                    "بيانات 2026-12-28", .red)
+                    }
+                }
+            }
+        }
+    }
+
+    private var aboutSection: some View {
+        GlassCard {
+            VStack(alignment: .leading, spacing: 8) {
+                Label("حول البرنامج", systemImage: "info.circle.fill")
+                    .font(.headline).symbolRenderingMode(.hierarchical)
+                Text("برنامج مال مصعب — اشتراكات ومصاريف وأقساط في مكان واحد، Snapchat+ اشتراك واحد بدون تكرار. التعديلات اليدوية تُحفظ على جهازك، والمزامنة اليومية تجلب رسائل الشراء والأقساط الجديدة فقط.")
+                    .font(.caption).foregroundStyle(.secondary)
+                Label("Pearl Liquid Glass · Apple HIG · SF Symbols", systemImage: "sparkles")
+                    .font(.caption2).foregroundStyle(Theme.gold)
+            }
+        }
+    }
+
+    private func settingsRow(_ icon: String, _ title: String, _ subtitle: String,
+                             _ color: Color, chevron: Bool = true) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: icon)
+                .font(.body.weight(.semibold)).foregroundStyle(.white)
+                .frame(width: 36, height: 36)
+                .background(LinearGradient(colors: [color.opacity(0.95), color.opacity(0.65)],
+                                           startPoint: .topLeading, endPoint: .bottomTrailing),
+                            in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .strokeBorder(.white.opacity(0.30), lineWidth: 0.7))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title).font(.body).foregroundStyle(.primary)
+                Text(subtitle).font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer()
+            if chevron {
+                Image(systemName: "chevron.left")
+                    .font(.caption.weight(.bold)).foregroundStyle(.tertiary)
+            }
+        }
+        .padding(.horizontal, 8)
+        .frame(minHeight: 56)
+        .contentShape(Rectangle())
+    }
+}
+
+
+// MARK: - Stat value types
+
+struct ChannelStat: Identifiable {
+    var id: String { channel }
+    let channel: String
+    let list: [Subscription]
+}
+
+struct StatusStat: Identifiable {
+    var id: String { status.rawValue }
+    let status: SubStatus
+    let count: Int
+}
+
+struct CategoryStat: Identifiable {
+    var id: String { category }
+    let category: String
+    let count: Int
+}

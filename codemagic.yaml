@@ -1,0 +1,44 @@
+workflows:
+  ios-unsigned:
+    name: Subscriptions unsigned IPA
+    max_build_duration: 30
+    instance_type: mac_mini_m2
+    environment:
+      xcode: latest
+    scripts:
+      - name: Restore icon
+        script: |
+          set -euo pipefail
+          base64 -D -i Subscriptions/Assets.xcassets/AppIcon.appiconset/icon-1024.png.b64 -o Subscriptions/Assets.xcassets/AppIcon.appiconset/icon-1024.png
+          ls -lh Subscriptions/Assets.xcassets/AppIcon.appiconset/icon-1024.png
+      - name: Build unsigned
+        script: |
+          set -euo pipefail
+          xcodebuild -project Subscriptions.xcodeproj -scheme Subscriptions -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+          echo "=== Build products ==="
+          ls -la build/Build/Products/Release-iphoneos/ || true
+          find build/Build/Products -maxdepth 3 -print || true
+          APP=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' | head -1)
+          if [ -z "$APP" ] || [ ! -d "$APP" ]; then
+            echo "ERROR: no .app found in build/Build/Products/Release-iphoneos"
+            exit 1
+          fi
+          echo "App bundle: $APP"
+          ls -la "$APP"
+          rm -rf Payload Subscriptions-unsigned.ipa Subscriptions-unsigned.zip
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -qry Subscriptions-unsigned.ipa Payload
+          SIZE=$(stat -f%z Subscriptions-unsigned.ipa)
+          echo "IPA size: $SIZE bytes"
+          ls -lh Subscriptions-unsigned.ipa
+          if [ "$SIZE" -le 102400 ]; then
+            echo "ERROR: IPA is $SIZE bytes (<=100KB), build product is missing or empty"
+            exit 1
+          fi
+          unzip -l Subscriptions-unsigned.ipa | head -30
+          cp Subscriptions-unsigned.ipa Subscriptions-unsigned.zip
+          ls -lh Subscriptions-unsigned.zip
+    artifacts:
+      - Subscriptions-unsigned.ipa
+      - Subscriptions-unsigned.zip

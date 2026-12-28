@@ -1,0 +1,385 @@
+import Foundation
+import SwiftUI
+
+enum SubStatus: String, Codable, CaseIterable, Identifiable {
+    case active, onHold, free, trial, cancelled, expired, unknown
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .active: return "نشط"
+        case .onHold: return "متعثر الدفع"
+        case .free: return "مجاني"
+        case .trial: return "تجريبي"
+        case .cancelled: return "ملغي"
+        case .expired: return "منتهي"
+        case .unknown: return "غير مؤكد"
+        }
+    }
+    var color: Color {
+        switch self {
+        case .active: return .green
+        case .onHold: return .red
+        case .free: return .teal
+        case .trial: return .orange
+        case .cancelled, .expired: return .gray
+        case .unknown: return .yellow
+        }
+    }
+}
+
+struct Subscription: Identifiable, Codable, Hashable {
+    var id: String
+    var name: String
+    var account: String
+    var plan: String
+    var price: Double?
+    var currency: String
+    var cycle: String
+    var status: SubStatus
+    var renewalDate: String?
+    var channel: String
+    var category: String
+    var note: String
+    var userAdded: Bool
+
+    var monthlyPrice: Double? {
+        guard let p = price, currency == "SAR" else { return nil }
+        if cycle == "سنوي" { return p / 12 }
+        if cycle == "أسبوعي" { return p * 52 / 12 }
+        return p
+    }
+    var renewal: Date? {
+        guard let s = renewalDate else { return nil }
+        let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"; f.timeZone = TimeZone(identifier: "Asia/Riyadh")
+        return f.date(from: s)
+    }
+    var daysLeft: Int? {
+        guard let r = renewal else { return nil }
+        return Calendar.current.dateComponents([.day], from: Calendar.current.startOfDay(for: Date()), to: Calendar.current.startOfDay(for: r)).day
+    }
+}
+
+struct SyncPayload: Codable {
+    var updatedAt: String
+    var items: [SyncItem]
+    var expenses: [SyncExpense]?
+    var installments: [SyncInstallment]?
+}
+struct SyncItem: Codable {
+    var id: String
+    var name: String
+    var plan: String
+    var price: Double?
+    var currency: String
+    var cycle: String
+    var status: SubStatus
+    var renewalDate: String?
+    var channel: String
+    var category: String
+    var note: String
+}
+
+
+// MARK: - Expenses & installments
+
+func parseDay(_ s: String?) -> Date? {
+    guard let s else { return nil }
+    let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"
+    f.timeZone = TimeZone(identifier: "Asia/Riyadh")
+    return f.date(from: s)
+}
+func dayString(_ d: Date) -> String {
+    let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"
+    f.timeZone = TimeZone(identifier: "Asia/Riyadh")
+    return f.string(from: d)
+}
+func dayText(_ s: String?) -> String {
+    guard let d = parseDay(s) else { return "—" }
+    let f = DateFormatter(); f.locale = Locale(identifier: "ar_SA"); f.dateStyle = .medium
+    return f.string(from: d)
+}
+
+struct Expense: Identifiable, Codable, Hashable {
+    var id: String
+    var title: String
+    var merchant: String
+    var amount: Double
+    var currency: String
+    var date: String          // yyyy-MM-dd
+    var category: String
+    var paymentMethod: String // bank / card last-4 label, never a full number
+    var source: String        // "بريد" / "يدوي"
+    var note: String
+    var userAdded: Bool
+    var dateValue: Date? { parseDay(date) }
+}
+
+enum InstallmentStatus: String, Codable, CaseIterable, Identifiable {
+    case active, overdue, finished, unknown
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .active: return "نشط"
+        case .overdue: return "متعثر"
+        case .finished: return "منتهي"
+        case .unknown: return "غير مؤكد"
+        }
+    }
+    var color: Color {
+        switch self {
+        case .active: return Color(red: 0.00, green: 0.62, blue: 0.56)
+        case .overdue: return .red
+        case .finished: return .gray
+        case .unknown: return .orange
+        }
+    }
+    var icon: String {
+        switch self {
+        case .active: return "checkmark.circle.fill"
+        case .overdue: return "exclamationmark.triangle.fill"
+        case .finished: return "flag.checkered"
+        case .unknown: return "questionmark.circle.fill"
+        }
+    }
+}
+
+struct InstallmentPlan: Identifiable, Codable, Hashable {
+    var id: String
+    var platform: String      // Tabby / Tamara / تسهيل / غيرها
+    var merchant: String
+    var title: String
+    var totalAmount: Double?
+    var installmentAmount: Double
+    var currency: String
+    var totalPayments: Int?
+    var paidPayments: Int?
+    var nextDueDate: String?  // yyyy-MM-dd
+    var paymentMethod: String // bank / card last-4 label
+    var status: InstallmentStatus
+    var note: String
+    var userAdded: Bool
+
+    var remainingPayments: Int {
+        guard let t = totalPayments, let p = paidPayments else { return 0 }
+        return max(0, t - p)
+    }
+    var remainingAmount: Double {
+        if let t = totalAmount, let tp = totalPayments, let pp = paidPayments, tp > 0 {
+            return max(0, t - installmentAmount * Double(pp))
+        }
+        return installmentAmount * Double(remainingPayments)
+    }
+    var progress: Double {
+        guard let t = totalPayments, t > 0, let p = paidPayments else { return 0 }
+        return min(1, Double(p) / Double(t))
+    }
+    var nextDue: Date? { parseDay(nextDueDate) }
+    var nextDueText: String { dayText(nextDueDate) }
+    var daysLeft: Int? {
+        guard let d = nextDue else { return nil }
+        return Calendar.current.dateComponents([.day],
+            from: Calendar.current.startOfDay(for: Date()),
+            to: Calendar.current.startOfDay(for: d)).day
+    }
+}
+
+/// Remote (data.json) shapes: stripped — no account emails, no card digits at all.
+/// Local paymentMethod labels (bank + last-4) are preserved on merge.
+struct SyncExpense: Codable {
+    var id: String; var title: String; var merchant: String
+    var amount: Double; var currency: String; var date: String
+    var category: String; var source: String; var note: String
+}
+struct SyncInstallment: Codable {
+    var id: String; var platform: String; var merchant: String; var title: String
+    var totalAmount: Double?; var installmentAmount: Double; var currency: String
+    var totalPayments: Int?; var paidPayments: Int?; var nextDueDate: String?
+    var paymentLabel: String; var status: InstallmentStatus; var note: String
+}
+
+struct FinanceFile: Codable {
+    var expenses: [Expense]
+    var installments: [InstallmentPlan]
+}
+
+@MainActor
+final class Store: ObservableObject {
+    @Published var items: [Subscription] = []
+    @Published var expenses: [Expense] = []
+    @Published var installments: [InstallmentPlan] = []
+    @Published var lastSync: Date?
+    @Published var syncState: String = "البيانات المحلية"
+    static let syncURL = URL(string: "https://raw.githubusercontent.com/workadds11-source/subscriptions-ios/main/data.json")!
+
+    private var fileURL: URL {
+        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("subscriptions.json")
+    }
+    private var financeURL: URL {
+        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("finance.json")
+    }
+    init() {
+        if let data = try? Data(contentsOf: fileURL),
+           let saved = try? JSONDecoder().decode([Subscription].self, from: data), !saved.isEmpty {
+            items = saved
+        } else {
+            items = SeedData.items
+            save()
+        }
+        if let data = try? Data(contentsOf: financeURL),
+           let saved = try? JSONDecoder().decode(FinanceFile.self, from: data) {
+            expenses = saved.expenses
+            installments = saved.installments
+        } else {
+            expenses = FinanceSeed.expenses
+            installments = FinanceSeed.installments
+            saveFinance()
+        }
+        if let t = UserDefaults.standard.object(forKey: "lastSync") as? Date { lastSync = t }
+        Task { await syncIfNeeded() }
+    }
+    func save() {
+        if let data = try? JSONEncoder().encode(items) { try? data.write(to: fileURL) }
+    }
+    func upsert(_ s: Subscription) {
+        if let i = items.firstIndex(where: { $0.id == s.id }) { items[i] = s } else { items.append(s) }
+        save()
+    }
+    func delete(_ s: Subscription) { items.removeAll { $0.id == s.id }; save() }
+    func resetToSeed() {
+        items = SeedData.items; save()
+        expenses = FinanceSeed.expenses
+        installments = FinanceSeed.installments
+        saveFinance()
+    }
+    func saveFinance() {
+        let f = FinanceFile(expenses: expenses, installments: installments)
+        if let data = try? JSONEncoder().encode(f) { try? data.write(to: financeURL) }
+    }
+    func upsertExpense(_ e: Expense) {
+        if let i = expenses.firstIndex(where: { $0.id == e.id }) { expenses[i] = e }
+        else { expenses.append(e) }
+        saveFinance()
+    }
+    func deleteExpense(_ e: Expense) { expenses.removeAll { $0.id == e.id }; saveFinance() }
+    func upsertInstallment(_ p: InstallmentPlan) {
+        if let i = installments.firstIndex(where: { $0.id == p.id }) { installments[i] = p }
+        else { installments.append(p) }
+        saveFinance()
+    }
+    func deleteInstallment(_ p: InstallmentPlan) {
+        installments.removeAll { $0.id == p.id }; saveFinance()
+    }
+    /// Mark one payment as paid: advances count and rolls the due date a month.
+    func markInstallmentPaid(_ p: InstallmentPlan) {
+        var p = p
+        if let paid = p.paidPayments { p.paidPayments = paid + 1 }
+        if let due = p.nextDue,
+           let next = Calendar.current.date(byAdding: .month, value: 1, to: due) {
+            p.nextDueDate = dayString(next)
+        }
+        if p.remainingPayments == 0, p.totalPayments != nil { p.status = .finished }
+        upsertInstallment(p)
+    }
+
+    var expensesThisMonth: Double {
+        expenses.filter {
+            $0.currency == "SAR" &&
+            Calendar.current.isDate($0.dateValue ?? .distantPast,
+                                    equalTo: Date(), toGranularity: .month)
+        }.map(\.amount).reduce(0, +)
+    }
+    var activeInstallments: [InstallmentPlan] {
+        installments.filter { $0.status == .active || $0.status == .overdue }
+    }
+    var installmentsMonthlyTotal: Double {
+        activeInstallments.filter { $0.currency == "SAR" }
+            .map(\.installmentAmount).reduce(0, +)
+    }
+    var installmentsRemainingTotal: Double {
+        activeInstallments.filter { $0.currency == "SAR" }
+            .map(\.remainingAmount).reduce(0, +)
+    }
+    var nextInstallment: InstallmentPlan? {
+        activeInstallments.filter { $0.nextDue != nil }
+            .sorted { ($0.nextDue ?? .distantFuture) < ($1.nextDue ?? .distantFuture) }
+            .first
+    }
+
+    var activePaid: [Subscription] { items.filter { $0.status == .active && $0.monthlyPrice != nil } }
+    var monthlyTotal: Double { activePaid.compactMap(\.monthlyPrice).reduce(0, +) }
+    var upcoming: [Subscription] {
+        items.filter { ($0.status == .active || $0.status == .onHold) && $0.renewal != nil }
+            .sorted { ($0.renewal ?? .distantFuture) < ($1.renewal ?? .distantFuture) }
+    }
+
+    /// Daily sync: on launch, if last successful sync was >24h ago (or never), fetch data.json.
+    /// The remote file intentionally contains NO account emails or payment details;
+    /// local account fields and user-added items are preserved on merge.
+    func syncIfNeeded(force: Bool = false) async {
+        if !force, let last = lastSync, Date().timeIntervalSince(last) < 24 * 3600 {
+            syncState = "محدّث اليوم"
+            return
+        }
+        syncState = "جارٍ التحديث…"
+        do {
+            var req = URLRequest(url: Self.syncURL)
+            req.cachePolicy = .reloadIgnoringLocalCacheData
+            req.timeoutInterval = 20
+            let (data, resp) = try await URLSession.shared.data(for: req)
+            guard (resp as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
+            let payload = try JSONDecoder().decode(SyncPayload.self, from: data)
+            merge(payload)
+            lastSync = Date()
+            UserDefaults.standard.set(lastSync, forKey: "lastSync")
+            UserDefaults.standard.set(payload.updatedAt, forKey: "remoteUpdatedAt")
+            syncState = "محدّث — \(payload.updatedAt)"
+        } catch {
+            syncState = lastSync == nil ? "لا مزامنة بعد — يعرض البيانات المحلية" : "تعذّر التحديث — يعرض آخر بيانات"
+        }
+    }
+    private func merge(_ payload: SyncPayload) {
+        let localByID = Dictionary(uniqueKeysWithValues: items.map { ($0.id, $0) })
+        var merged: [Subscription] = payload.items.map { r in
+            Subscription(id: r.id, name: r.name, account: localByID[r.id]?.account ?? "",
+                         plan: r.plan, price: r.price, currency: r.currency, cycle: r.cycle,
+                         status: r.status, renewalDate: r.renewalDate, channel: r.channel,
+                         category: r.category, note: r.note, userAdded: false)
+        }
+        merged.append(contentsOf: items.filter { $0.userAdded })
+        items = merged
+        save()
+        mergeFinance(payload)
+    }
+
+    /// Expenses/installments merge: remote rows replace same-id rows,
+    /// local payment labels and everything the user added by hand survive.
+    private func mergeFinance(_ payload: SyncPayload) {
+        if let remote = payload.expenses {
+            let localByID = Dictionary(uniqueKeysWithValues: expenses.map { ($0.id, $0) })
+            var merged: [Expense] = remote.map { r in
+                Expense(id: r.id, title: r.title, merchant: r.merchant,
+                        amount: r.amount, currency: r.currency, date: r.date,
+                        category: r.category,
+                        paymentMethod: localByID[r.id]?.paymentMethod ?? "",
+                        source: r.source, note: r.note, userAdded: false)
+            }
+            merged.append(contentsOf: expenses.filter { $0.userAdded })
+            expenses = merged
+        }
+        if let remote = payload.installments {
+            let localByID = Dictionary(uniqueKeysWithValues: installments.map { ($0.id, $0) })
+            var merged: [InstallmentPlan] = remote.map { r in
+                InstallmentPlan(id: r.id, platform: r.platform, merchant: r.merchant,
+                                title: r.title, totalAmount: r.totalAmount,
+                                installmentAmount: r.installmentAmount,
+                                currency: r.currency, totalPayments: r.totalPayments,
+                                paidPayments: r.paidPayments, nextDueDate: r.nextDueDate,
+                                paymentMethod: localByID[r.id]?.paymentMethod ?? r.paymentLabel,
+                                status: r.status, note: r.note, userAdded: false)
+            }
+            merged.append(contentsOf: installments.filter { $0.userAdded })
+            installments = merged
+        }
+        saveFinance()
+    }
+}
