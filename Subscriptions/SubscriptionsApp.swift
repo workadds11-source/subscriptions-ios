@@ -271,28 +271,11 @@ enum ServiceIcon {
     }
 }
 
-/// Glossy gradient tile with the service's SF Symbol.
+/// Company logo tile (real brand mark, drawn locally in BrandLogos.swift).
 struct IconTile: View {
     let s: Subscription
     var size: CGFloat = 48
-    var body: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: size * 0.30, style: .continuous)
-                .fill(ServiceIcon.gradient(for: s))
-            RoundedRectangle(cornerRadius: size * 0.30, style: .continuous)
-                .fill(LinearGradient(colors: [.white.opacity(0.35), .clear],
-                                     startPoint: .top, endPoint: .center))
-            Image(systemName: ServiceIcon.symbol(for: s))
-                .font(.system(size: size * 0.44, weight: .semibold))
-                .foregroundStyle(.white)
-                .shadow(color: .black.opacity(0.25), radius: 3, y: 2)
-        }
-        .frame(width: size, height: size)
-        .overlay(RoundedRectangle(cornerRadius: size * 0.30, style: .continuous)
-            .strokeBorder(.white.opacity(0.35), lineWidth: 0.8))
-        .shadow(color: .black.opacity(0.30), radius: 8, y: 5)
-        .accessibilityHidden(true)
-    }
+    var body: some View { BrandTile(name: s.name, size: size) }
 }
 
 struct StatusBadge: View {

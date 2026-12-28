@@ -270,9 +270,9 @@ struct HomeView: View {
                     ForEach(channels) { stat in
                         let channel = stat.channel
                         let list = stat.list
-                        HStack {
-                            Label(channel, systemImage: channelIcon(channel))
-                                .font(.subheadline)
+                        HStack(spacing: 10) {
+                            BrandTile(name: channel, size: 34)
+                            Text(channel).font(.subheadline)
                             Spacer()
                             Text("\(list.count)").font(.subheadline.weight(.bold)).monospacedDigit()
                             Text(money(list.compactMap(\.monthlyPrice).reduce(0, +)))
@@ -285,13 +285,6 @@ struct HomeView: View {
         }
     }
 
-    private func channelIcon(_ c: String) -> String {
-        if c.contains("Apple") && c.contains("Google") { return "arrow.triangle.2.circlepath" }
-        if c.contains("Apple") { return "apple.logo" }
-        if c.contains("Google") { return "play.circle.fill" }
-        if c.contains("Stripe") || c.contains("Link") { return "link" }
-        return "creditcard.fill"
-    }
 
     private func emptyLine(icon: String, text: String) -> some View {
         Label(text, systemImage: icon)

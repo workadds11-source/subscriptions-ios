@@ -100,43 +100,11 @@ struct CategoryTile: View {
     }
 }
 
+/// Installment platform logo tile (Tamara / Tabby / تسهيل ...), drawn locally.
 struct PlatformTile: View {
     let platform: String
     var size: CGFloat = 52
-    var gradient: LinearGradient {
-        let p = platform.lowercased()
-        if p.contains("tabby") || platform.contains("تابي") {
-            return LinearGradient(colors: [Color(red: 0.24, green: 0.90, blue: 0.62),
-                                           Color(red: 0.05, green: 0.65, blue: 0.45)],
-                                  startPoint: .topLeading, endPoint: .bottomTrailing)
-        }
-        if p.contains("tamara") || platform.contains("تمارا") {
-            return LinearGradient(colors: [Theme.violet, Color(red: 0.30, green: 0.20, blue: 0.85)],
-                                  startPoint: .topLeading, endPoint: .bottomTrailing)
-        }
-        if p.contains("tasheel") || platform.contains("تسهيل") || platform.contains("اكسترا") {
-            return LinearGradient(colors: [Color(red: 0.10, green: 0.45, blue: 0.95),
-                                           Color(red: 0.05, green: 0.25, blue: 0.75)],
-                                  startPoint: .topLeading, endPoint: .bottomTrailing)
-        }
-        return Theme.accentGradient
-    }
-    var body: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: size * 0.32, style: .continuous).fill(gradient)
-            RoundedRectangle(cornerRadius: size * 0.32, style: .continuous)
-                .fill(LinearGradient(colors: [.white.opacity(0.38), .clear],
-                                     startPoint: .top, endPoint: .center))
-            Text(String(platform.prefix(1)).uppercased())
-                .font(.system(size: size * 0.44, weight: .heavy, design: .rounded))
-                .foregroundStyle(.white)
-        }
-        .frame(width: size, height: size)
-        .overlay(RoundedRectangle(cornerRadius: size * 0.32, style: .continuous)
-            .strokeBorder(.white.opacity(0.7), lineWidth: 0.8))
-        .shadow(color: .black.opacity(0.14), radius: 9, y: 5)
-        .accessibilityHidden(true)
-    }
+    var body: some View { BrandTile(name: platform, size: size) }
 }
 
 // MARK: - Expenses
@@ -408,7 +376,8 @@ struct ExpensesView: View {
     private func expenseRow(_ e: Expense) -> some View {
         Button { editing = e } label: {
             HStack(spacing: 12) {
-                CategoryTile(category: e.category)
+                BrandTile(name: e.title + " " + e.merchant, size: 46,
+                          fallbackSymbol: ExpenseCategory.icon(e.category))
                 VStack(alignment: .leading, spacing: 3) {
                     Text(e.title.isEmpty ? e.merchant : e.title)
                         .font(.body.weight(.semibold)).lineLimit(1)
@@ -695,7 +664,13 @@ struct InstallmentsView: View {
         GlassCard(tint: p.status == .overdue ? .red : nil) {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 12) {
-                    PlatformTile(platform: p.platform)
+                    ZStack(alignment: .bottomTrailing) {
+                        PlatformTile(platform: p.platform)
+                        BrandTile(name: p.merchant, size: 26)
+                            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                .strokeBorder(.white, lineWidth: 1.5))
+                            .offset(x: 6, y: 6)
+                    }
                     VStack(alignment: .leading, spacing: 3) {
                         Text(p.title.isEmpty ? p.merchant : p.title)
                             .font(.body.weight(.semibold)).lineLimit(1)

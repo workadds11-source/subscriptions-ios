@@ -9,16 +9,18 @@
 		000000000000000000000066 /* Views.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0000000000000000000000CA /* Views.swift */; };
 		000000000000000000000067 /* SeedData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0000000000000000000000CB /* SeedData.swift */; };
 		000000000000000000000068 /* FinanceViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0000000000000000000000CC /* FinanceViews.swift */; };
+		000000000000000000000069 /* BrandLogos.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0000000000000000000000CD /* BrandLogos.swift */; };
 		00000000000000000000006E /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 0000000000000000000000D2 /* Assets.xcassets */; };
 		0000000000000000000000C8 /* SubscriptionsApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubscriptionsApp.swift; sourceTree = "<group>"; };
 		0000000000000000000000C9 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
 		0000000000000000000000CA /* Views.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views.swift; sourceTree = "<group>"; };
 		0000000000000000000000CB /* SeedData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeedData.swift; sourceTree = "<group>"; };
 		0000000000000000000000CC /* FinanceViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinanceViews.swift; sourceTree = "<group>"; };
+		0000000000000000000000CD /* BrandLogos.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrandLogos.swift; sourceTree = "<group>"; };
 		0000000000000000000000D2 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		0000000000000000000000DC /* Subscriptions.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Subscriptions.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		00000000000000000000012C = {isa = PBXGroup; children = (000000000000000000000136, 000000000000000000000140); sourceTree = "<group>"; };
-		000000000000000000000136 /* Subscriptions */ = {isa = PBXGroup; children = (0000000000000000000000C8, 0000000000000000000000C9, 0000000000000000000000CA, 0000000000000000000000CB, 0000000000000000000000CC, 0000000000000000000000D2); path = Subscriptions; sourceTree = "<group>"; };
+		000000000000000000000136 /* Subscriptions */ = {isa = PBXGroup; children = (0000000000000000000000C8, 0000000000000000000000C9, 0000000000000000000000CA, 0000000000000000000000CB, 0000000000000000000000CC, 0000000000000000000000CD, 0000000000000000000000D2); path = Subscriptions; sourceTree = "<group>"; };
 		000000000000000000000140 /* Products */ = {isa = PBXGroup; children = (0000000000000000000000DC); name = Products; sourceTree = "<group>"; };
 		000000000000000000000190 /* Subscriptions */ = {
 			isa = PBXNativeTarget; buildConfigurationList = 000000000000000000000258;
@@ -35,7 +37,7 @@
 			productRefGroup = 000000000000000000000140; projectDirPath = ""; projectRoot = "";
 			targets = (000000000000000000000190);
 		};
-		0000000000000000000001F4 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (000000000000000000000064, 000000000000000000000065, 000000000000000000000066, 000000000000000000000067, 000000000000000000000068); runOnlyForDeploymentPostprocessing = 0; };
+		0000000000000000000001F4 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (000000000000000000000064, 000000000000000000000065, 000000000000000000000066, 000000000000000000000067, 000000000000000000000068, 000000000000000000000069); runOnlyForDeploymentPostprocessing = 0; };
 		0000000000000000000001FE /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (00000000000000000000006E); runOnlyForDeploymentPostprocessing = 0; };
 		00000000000000000000026C /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {ALWAYS_SEARCH_USER_PATHS = NO; CLANG_ENABLE_MODULES = YES; COPY_PHASE_STRIP = NO; DEBUG_INFORMATION_FORMAT = dwarf; ENABLE_STRICT_OBJC_MSGSEND = YES; GCC_C_LANGUAGE_STANDARD = gnu17; IPHONEOS_DEPLOYMENT_TARGET = 17.0; SDKROOT = iphoneos; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; SWIFT_OPTIMIZATION_LEVEL = -Onone;}; name = Debug; };
 		00000000000000000000026D /* Release */ = {isa = XCBuildConfiguration; buildSettings = {ALWAYS_SEARCH_USER_PATHS = NO; CLANG_ENABLE_MODULES = YES; COPY_PHASE_STRIP = NO; DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym"; ENABLE_STRICT_OBJC_MSGSEND = YES; GCC_C_LANGUAGE_STANDARD = gnu17; IPHONEOS_DEPLOYMENT_TARGET = 17.0; SDKROOT = iphoneos; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; SWIFT_COMPILATION_MODE = wholemodule;}; name = Release; };
