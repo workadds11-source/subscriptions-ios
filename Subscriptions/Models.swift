@@ -96,7 +96,7 @@ func dayString(_ d: Date) -> String {
 }
 func dayText(_ s: String?) -> String {
     guard let d = parseDay(s) else { return "—" }
-    let f = DateFormatter(); f.locale = Locale(identifier: "ar_SA"); f.dateStyle = .medium
+    let f = DateFormatter(); f.locale = Locale(identifier: "ar_SA@calendar=gregorian"); f.dateStyle = .medium
     return f.string(from: d)
 }
 
@@ -347,8 +347,31 @@ final class Store: ObservableObject {
         if this24 <= Date() { return cal.startOfDay(for: this24) }
         return cal.startOfDay(for: cal.date(byAdding: .month, value: -1, to: this24) ?? this24)
     }
+    /// تحويلات بين حسابات مصعب نفسه: ليست دخلاً ولا صرفاً، لا تدخل الدورة أبداً.
+    static let internalTransferIDs: Set<String> = ["exp-d360-in-20261225", "exp-transfer-out-20261225"]
+    /// عمليات الدورة منذ استلام الراتب فقط، بلا تكرار:
+    /// - تُستبعد التحويلات الداخلية بين حساباته.
+    /// - عملية «دفعت القسط» اليدوية (inst-pay-) تُستبعد إن وُجدت عملية قسط
+    ///   مزامَنة بنفس المبلغ تقريباً خلال ٣ أيام (نفس الدفعة، لا تُحسب مرتين).
+    /// - التكرار التام (نفس اليوم والمبلغ والعنوان والجهة) يُحسب مرة واحدة.
     var cycleExpenses: [Expense] {
-        expenses.filter { $0.currency == "SAR" && ($0.dateValue ?? .distantPast) >= cycleStart }
+        let inCycle = expenses.filter {
+            $0.currency == "SAR" && ($0.dateValue ?? .distantPast) >= cycleStart
+                && !Self.internalTransferIDs.contains($0.id)
+        }
+        let syncedInstallments = inCycle.filter { $0.txnKind == "قسط" && !$0.id.hasPrefix("inst-pay-") }
+        var seenIDs = Set<String>()
+        var seenKeys = Set<String>()
+        return inCycle.filter { e in
+            if e.id.hasPrefix("inst-pay-"),
+               syncedInstallments.contains(where: {
+                   abs($0.amount - e.amount) < 0.01
+                       && abs(($0.dateValue ?? .distantPast).timeIntervalSince(e.dateValue ?? .distantPast)) <= 3 * 86400
+               }) { return false }
+            if !seenIDs.insert(e.id).inserted { return false }
+            let key = "\(e.date)|\(e.amount)|\(e.title)|\(e.merchant)"
+            return seenKeys.insert(key).inserted
+        }
     }
     /// كل ما انصرف في الدورة: مشتريات/أونلاين/سحب/اشتراكات/أقساط/صرف.
     var spentInCycle: Double {
