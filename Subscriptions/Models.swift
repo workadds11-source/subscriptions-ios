@@ -235,10 +235,31 @@ final class Store: ObservableObject {
             saveFinance()
         }
         if let t = UserDefaults.standard.object(forKey: "lastSync") as? Date { lastSync = t }
+        publishWidgetSnapshot()
+        NotificationManager.reschedule(items: items, installments: installments)
         Task { await syncIfNeeded() }
     }
     func save() {
         if let data = try? JSONEncoder().encode(items) { try? data.write(to: fileURL) }
+        publishWidgetSnapshot()
+        NotificationManager.reschedule(items: items, installments: installments)
+    }
+
+    /// Push the current numbers to the home/lock-screen widget (App Group).
+    func publishWidgetSnapshot() {
+        let next = upcoming.first
+        let plan = nextInstallment
+        WidgetData.save(WidgetSnapshot(
+            monthlyTotal: monthlyTotal,
+            installmentsMonthly: installmentsMonthlyTotal,
+            nextName: next?.name ?? "لا تجديد قريب",
+            nextDate: next?.renewalDate ?? "",
+            nextAmount: next?.monthlyPrice ?? 0,
+            nextInstallmentName: plan.map { "\($0.platform) · \($0.merchant)" } ?? "",
+            nextInstallmentDate: plan?.nextDueDate ?? "",
+            nextInstallmentAmount: plan?.installmentAmount ?? 0,
+            onHoldCount: items.filter { $0.status == .onHold }.count,
+            updatedAt: dayString(Date())))
     }
     func upsert(_ s: Subscription) {
         if let i = items.firstIndex(where: { $0.id == s.id }) { items[i] = s } else { items.append(s) }
@@ -254,6 +275,8 @@ final class Store: ObservableObject {
     func saveFinance() {
         let f = FinanceFile(expenses: expenses, installments: installments)
         if let data = try? JSONEncoder().encode(f) { try? data.write(to: financeURL) }
+        publishWidgetSnapshot()
+        NotificationManager.reschedule(items: items, installments: installments)
     }
     func upsertExpense(_ e: Expense) {
         if let i = expenses.firstIndex(where: { $0.id == e.id }) { expenses[i] = e }

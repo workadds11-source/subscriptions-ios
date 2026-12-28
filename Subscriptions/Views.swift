@@ -244,9 +244,9 @@ struct HomeView: View {
 
     private func datePill(_ s: Subscription) -> some View {
         VStack(spacing: 0) {
-            Text(s.renewal.map { "\($0, format: .dateTime.day())" } ?? "—")
+            Text(s.renewal.map { $0.formatted(.dateTime.day()) } ?? "—")
                 .font(.headline.weight(.bold)).monospacedDigit()
-            Text(s.renewal.map { "\($0, format: .dateTime.month(.abbreviated))" } ?? "")
+            Text(s.renewal.map { $0.formatted(.dateTime.month(.abbreviated)) } ?? "")
                 .font(.caption2).foregroundStyle(.secondary)
         }
         .frame(width: 48, height: 52)
@@ -797,7 +797,7 @@ struct CalendarView: View {
                         HStack {
                             SectionHeader(
                                 title: selectedDay.map {
-                                    "تجديدات \($0, format: .dateTime.day().month(.wide))"
+                                    "تجديدات " + $0.formatted(.dateTime.day().month(.wide))
                                 } ?? "تجديدات هذا الشهر",
                                 icon: "calendar.badge.clock")
                             Spacer()
@@ -925,7 +925,7 @@ struct CalendarView: View {
             }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(day, format: .dateTime.day().month(.wide))\(dayItems.isEmpty ? "" : "، \(dayItems.count) تجديد")")
+        .accessibilityLabel(day.formatted(.dateTime.day().month(.wide)) + (dayItems.isEmpty ? "" : "، \(dayItems.count) تجديد"))
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])
     }
 }
@@ -1107,6 +1107,11 @@ struct SettingsView: View {
     @EnvironmentObject var store: Store
     @State private var showReset = false
     @State private var syncing = false
+    @AppStorage(NotificationManager.enabledKey) private var notifEnabled = true
+    @AppStorage(NotificationManager.renewalsKey) private var notifRenewals = true
+    @AppStorage(NotificationManager.installmentsKey) private var notifInstallments = true
+    @State private var notifStatus = "…"
+
 
     var csv: String {
         var lines = ["الخدمة,الحساب,الخطة,السعر,العملة,الدورة,الحالة,التجديد,القناة,الفئة"]
@@ -1129,6 +1134,7 @@ struct SettingsView: View {
             ScrollView {
                 VStack(spacing: 18) {
                     syncSection
+                    notificationsSection
                     exportSection
                     dataSection
                     aboutSection
@@ -1164,7 +1170,7 @@ struct SettingsView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(store.syncState).font(.subheadline.weight(.semibold))
                             if let last = store.lastSync {
-                                Text("آخر مزامنة: \(last, format: .dateTime.day().month().hour().minute())")
+                                Text("آخر مزامنة: " + last.formatted(.dateTime.day().month().hour().minute()))
                                     .font(.caption).foregroundStyle(.secondary)
                             }
                         }
@@ -1193,6 +1199,48 @@ struct SettingsView: View {
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }
+        }
+    }
+
+    private var notificationsSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SectionHeader(title: "الإشعارات والودجت", icon: "bell.badge.fill")
+            GlassCard {
+                VStack(alignment: .leading, spacing: 12) {
+                    Toggle("الإشعارات", isOn: $notifEnabled)
+                        .font(.body.weight(.semibold))
+                    Toggle("تذكير تجديد الاشتراكات", isOn: $notifRenewals)
+                        .disabled(!notifEnabled)
+                    Toggle("تذكير مواعيد الأقساط", isOn: $notifInstallments)
+                        .disabled(!notifEnabled)
+                    Text("التذكير قبل الموعد بيوم وفي نفس اليوم 9 صباحاً، وتنبيه للدفع المتعثر. حالة الإذن: " + notifStatus)
+                        .font(.caption).foregroundStyle(.secondary)
+                    Button {
+                        Task {
+                            _ = await NotificationManager.requestPermission()
+                            notifStatus = await NotificationManager.authorizationText()
+                            NotificationManager.reschedule(items: store.items,
+                                                           installments: store.installments)
+                        }
+                    } label: {
+                        Label("فعّل الإشعارات", systemImage: "bell.badge.fill")
+                    }
+                    .buttonStyle(GlassPrimaryButtonStyle())
+                    Label("الودجت: اضغط مطولاً على الشاشة الرئيسية أو شاشة القفل ← تعديل ← إضافة ودجت ← «مالي». يعرض الإجمالي الشهري وأقرب تجديد وقسط.",
+                          systemImage: "rectangle.on.rectangle.angled")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            }
+        }
+        .task { notifStatus = await NotificationManager.authorizationText() }
+        .onChange(of: notifEnabled) { _, _ in
+            NotificationManager.reschedule(items: store.items, installments: store.installments)
+        }
+        .onChange(of: notifRenewals) { _, _ in
+            NotificationManager.reschedule(items: store.items, installments: store.installments)
+        }
+        .onChange(of: notifInstallments) { _, _ in
+            NotificationManager.reschedule(items: store.items, installments: store.installments)
         }
     }
 

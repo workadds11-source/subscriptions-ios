@@ -36,7 +36,14 @@ workflows:
             echo "ERROR: IPA is $SIZE bytes (<=100KB), build product is missing or empty"
             exit 1
           fi
-          unzip -l Subscriptions-unsigned.ipa | head -30
+          unzip -l Subscriptions-unsigned.ipa | head -40
+          echo "=== Widget extension check ==="
+          ls -la "$APP/PlugIns/" || true
+          if ! unzip -l Subscriptions-unsigned.ipa | grep -q 'PlugIns/SubscriptionsWidget.appex/'; then
+            echo "ERROR: widget extension missing from IPA"
+            exit 1
+          fi
+          echo "Widget extension present in IPA"
           cp Subscriptions-unsigned.ipa Subscriptions-unsigned.zip
           ls -lh Subscriptions-unsigned.zip
     artifacts:

@@ -43,3 +43,9 @@ Codemagic workflow `ios-unsigned`: بناء غير موقّع، فشل صارم�
   Transparency / Reduce Motion / Increased Contrast، تسميات VoiceOver، Haptics.
 - معاينة تصميم: `subscriptions-ios-design-preview.png` بجانب مجلد المشروع
   (موك أب توضيحي، الشكل النهائي يظهر بعد بناء Codemagic وتثبيته).
+
+## الودجت والإشعارات (2026-12-28)
+- ودجت «مالي» WidgetKit: شاشة رئيسية صغير/متوسط (إجمالي اشتراكات وأقساط، أقرب تجديد وقسط، تنبيه دفع متعثر) وشاشة قفل accessoryCircular/Rectangular/Inline.
+- البيانات عبر App Group `group.com.mosab.subscriptions` يحدّثه التطبيق عند كل حفظ/مزامنة؛ وإن جرّد التوقيع الـentitlement يقرأ الودجت `data.json` العام مباشرة كبديل.
+- إشعارات محلية: تذكير قبل تجديد الاشتراك وقبل موعد القسط بيوم وفي نفس اليوم 9 صباحاً، وتنبيه دفع متعثر، مع مفاتيح تفعيل/إيقاف في الإعدادات.
+- بناء Codemagic يتحقق أن `SubscriptionsWidget.appex` موجود داخل IPA وإلا يفشل.
