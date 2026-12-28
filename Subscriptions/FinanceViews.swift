@@ -42,11 +42,18 @@ enum FinanceSeed {
 // MARK: - Category identity
 
 enum ExpenseCategory {
-    static let all = ["تسوق", "مطاعم", "مواصلات", "فواتير", "ترفيه", "صحة",
-                      "تعليم", "تقنية", "سفر", "اشتراكات", "أخرى"]
+    static let all = ["تسوق", "مشتريات أونلاين", "سحب نقدي", "مطاعم", "مواصلات",
+                      "فواتير", "ترفيه", "صحة", "تعليم", "تقنية", "سفر",
+                      "اشتراكات", "أقساط", "دخل", "أخرى"]
+    static let kinds = ["صرف", "مشتريات", "مشتريات أونلاين", "سحب نقدي",
+                        "اشتراك", "قسط", "دخل"]
     static func icon(_ c: String) -> String {
         switch c {
         case "تسوق": return "bag.fill"
+        case "مشتريات أونلاين": return "cart.fill"
+        case "سحب نقدي": return "banknote.fill"
+        case "أقساط": return "calendar.badge.clock"
+        case "دخل", "راتب": return "plus.circle.fill"
         case "مطاعم": return "fork.knife"
         case "مواصلات": return "car.fill"
         case "فواتير": return "doc.text.fill"
@@ -62,6 +69,10 @@ enum ExpenseCategory {
     static func color(_ c: String) -> Color {
         switch c {
         case "تسوق": return Theme.coral
+        case "مشتريات أونلاين": return Theme.violet
+        case "سحب نقدي": return .orange
+        case "أقساط": return .indigo
+        case "دخل", "راتب": return .green
         case "مطاعم": return .orange
         case "مواصلات": return .blue
         case "فواتير": return .indigo
@@ -159,10 +170,10 @@ struct ExpensesView: View {
     }
 
     var periodTotal: Double {
-        filtered.filter { $0.currency == "SAR" }.map(\.amount).reduce(0, +)
+        filtered.filter { $0.currency == "SAR" && !$0.isIncome }.map(\.amount).reduce(0, +)
     }
     var categoryStats: [ExpenseCategoryStat] {
-        Dictionary(grouping: filtered.filter { $0.currency == "SAR" }, by: \.category)
+        Dictionary(grouping: filtered.filter { $0.currency == "SAR" && !$0.isIncome }, by: \.category)
             .map { ExpenseCategoryStat(category: $0.key,
                                        total: $0.value.map(\.amount).reduce(0, +)) }
             .sorted { $0.total > $1.total }
@@ -174,7 +185,7 @@ struct ExpensesView: View {
         return (0..<6).reversed().map { back in
             let d = cal.date(byAdding: .month, value: -back, to: Date()) ?? Date()
             let total = store.expenses.filter {
-                $0.currency == "SAR" &&
+                $0.currency == "SAR" && !$0.isIncome &&
                 cal.isDate($0.dateValue ?? .distantPast, equalTo: d, toGranularity: .month)
             }.map(\.amount).reduce(0, +)
             return MonthStat(label: fmt.string(from: d), total: total)
@@ -391,9 +402,9 @@ struct ExpensesView: View {
                 }
                 Spacer(minLength: 8)
                 VStack(alignment: .trailing, spacing: 2) {
-                    Text("−\(money(e.amount))")
+                    Text("\(e.isIncome ? "+" : "−")\(money(e.amount))")
                         .font(.subheadline.weight(.bold)).monospacedDigit()
-                        .foregroundStyle(Theme.coral)
+                        .foregroundStyle(e.isIncome ? Color.green : Theme.coral)
                     Text(e.category).font(.caption2).foregroundStyle(.secondary)
                 }
             }
@@ -415,18 +426,25 @@ struct ExpenseEditView: View {
     @EnvironmentObject var store: Store
     @Environment(\.dismiss) private var dismiss
     let expense: Expense?
+    var presetKind: String? = nil
     @State private var title = ""
     @State private var merchant = ""
     @State private var amount = ""
     @State private var date = Date()
     @State private var category = "تسوق"
+    @State private var kind = "صرف"
     @State private var payment = ""
     @State private var note = ""
 
     var body: some View {
         NavigationStack {
             Form {
-                Section("المصروف") {
+                Section("العملية") {
+                    Picker("النوع", selection: $kind) {
+                        ForEach(ExpenseCategory.kinds, id: \.self) { k in
+                            Text(k).tag(k)
+                        }
+                    }
                     TextField("العنوان", text: $title)
                     TextField("التاجر / المتجر", text: $merchant)
                     TextField("المبلغ بالريال", text: $amount)
@@ -449,7 +467,7 @@ struct ExpenseEditView: View {
                     }
                 }
             }
-            .navigationTitle(expense == nil ? "مصروف جديد" : "تعديل مصروف")
+            .navigationTitle(expense == nil ? "عملية جديدة" : "تعديل عملية")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("إلغاء") { dismiss() }
@@ -464,6 +482,18 @@ struct ExpenseEditView: View {
                     title = e.title; merchant = e.merchant
                     amount = String(e.amount); date = e.dateValue ?? Date()
                     category = e.category; payment = e.paymentMethod; note = e.note
+                    kind = e.txnKind == "راتب" ? "دخل" : e.txnKind
+                } else if let presetKind {
+                    kind = presetKind
+                    switch presetKind {
+                    case "مشتريات": category = "تسوق"
+                    case "مشتريات أونلاين": category = "مشتريات أونلاين"
+                    case "سحب نقدي": category = "سحب نقدي"
+                    case "اشتراك": category = "اشتراكات"
+                    case "قسط": category = "أقساط"
+                    case "دخل": category = "دخل"
+                    default: break
+                    }
                 }
             }
         }
@@ -479,7 +509,7 @@ struct ExpenseEditView: View {
             date: dayString(date), category: category,
             paymentMethod: payment,
             source: expense?.source ?? "يدوي", note: note,
-            userAdded: expense?.userAdded ?? true))
+            userAdded: expense?.userAdded ?? true, kind: kind))
         dismiss()
     }
 }

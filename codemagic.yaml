@@ -9,8 +9,10 @@ workflows:
       - name: Restore icon
         script: |
           set -euo pipefail
-          base64 -D -i Subscriptions/Assets.xcassets/AppIcon.appiconset/icon-1024.png.b64 -o Subscriptions/Assets.xcassets/AppIcon.appiconset/icon-1024.png
-          ls -lh Subscriptions/Assets.xcassets/AppIcon.appiconset/icon-1024.png
+          for n in icon-1024 icon-1024-dark icon-1024-tinted; do
+            base64 -D -i "Subscriptions/Assets.xcassets/AppIcon.appiconset/$n.png.b64" -o "Subscriptions/Assets.xcassets/AppIcon.appiconset/$n.png"
+          done
+          ls -lh Subscriptions/Assets.xcassets/AppIcon.appiconset/
       - name: Build unsigned
         script: |
           set -euo pipefail

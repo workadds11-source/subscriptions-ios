@@ -111,6 +111,28 @@ struct Expense: Identifiable, Codable, Hashable {
     var source: String        // "بريد" / "يدوي"
     var note: String
     var userAdded: Bool
+    var kind: String? = nil   // صرف/دخل/سحب نقدي/مشتريات أونلاين/مشتريات/اشتراك/قسط (اختياري لتوافق البيانات القديمة)
+    var dateValue: Date? { parseDay(date) }
+    var txnKind: String {
+        if let kind, !kind.isEmpty { return kind }
+        switch category {
+        case "اشتراكات": return "اشتراك"
+        case "أقساط": return "قسط"
+        case "سحب نقدي": return "سحب نقدي"
+        case "دخل", "راتب": return "دخل"
+        case "تسوق": return "مشتريات"
+        default: return "صرف"
+        }
+    }
+    var isIncome: Bool { txnKind == "دخل" || txnKind == "راتب" }
+}
+
+/// راتب مستلم يدخله مصعب (تذكير يوم 24 من كل شهر).
+struct SalaryEntry: Identifiable, Codable, Hashable {
+    var id: String
+    var amount: Double
+    var date: String          // yyyy-MM-dd
+    var note: String
     var dateValue: Date? { parseDay(date) }
 }
 
@@ -207,12 +229,16 @@ final class Store: ObservableObject {
     @Published var items: [Subscription] = []
     @Published var expenses: [Expense] = []
     @Published var installments: [InstallmentPlan] = []
+    @Published var salaries: [SalaryEntry] = []
     @Published var lastSync: Date?
     @Published var syncState: String = "البيانات المحلية"
     static let syncURL = URL(string: "https://raw.githubusercontent.com/workadds11-source/subscriptions-ios/main/data.json")!
 
     private var fileURL: URL {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("subscriptions.json")
+    }
+    private var salaryURL: URL {
+        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("salary.json")
     }
     private var financeURL: URL {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("finance.json")
@@ -234,15 +260,19 @@ final class Store: ObservableObject {
             installments = FinanceSeed.installments
             saveFinance()
         }
+        if let data = try? Data(contentsOf: salaryURL),
+           let saved = try? JSONDecoder().decode([SalaryEntry].self, from: data) {
+            salaries = saved
+        }
         if let t = UserDefaults.standard.object(forKey: "lastSync") as? Date { lastSync = t }
         publishWidgetSnapshot()
-        NotificationManager.reschedule(items: items, installments: installments)
+        NotificationManager.reschedule(items: items, installments: installments, salaries: salaries)
         Task { await syncIfNeeded() }
     }
     func save() {
         if let data = try? JSONEncoder().encode(items) { try? data.write(to: fileURL) }
         publishWidgetSnapshot()
-        NotificationManager.reschedule(items: items, installments: installments)
+        NotificationManager.reschedule(items: items, installments: installments, salaries: salaries)
     }
 
     /// Push the current numbers to the home/lock-screen widget (App Group).
@@ -259,7 +289,10 @@ final class Store: ObservableObject {
             nextInstallmentDate: plan?.nextDueDate ?? "",
             nextInstallmentAmount: plan?.installmentAmount ?? 0,
             onHoldCount: items.filter { $0.status == .onHold }.count,
-            updatedAt: dayString(Date())))
+            updatedAt: dayString(Date()),
+            salaryAmount: currentSalary?.amount,
+            spentSinceSalary: currentSalary == nil ? nil : spentInCycle,
+            remainingFromSalary: currentSalary == nil ? nil : remainingInCycle))
     }
     func upsert(_ s: Subscription) {
         if let i = items.firstIndex(where: { $0.id == s.id }) { items[i] = s } else { items.append(s) }
@@ -276,7 +309,7 @@ final class Store: ObservableObject {
         let f = FinanceFile(expenses: expenses, installments: installments)
         if let data = try? JSONEncoder().encode(f) { try? data.write(to: financeURL) }
         publishWidgetSnapshot()
-        NotificationManager.reschedule(items: items, installments: installments)
+        NotificationManager.reschedule(items: items, installments: installments, salaries: salaries)
     }
     func upsertExpense(_ e: Expense) {
         if let i = expenses.firstIndex(where: { $0.id == e.id }) { expenses[i] = e }
@@ -284,6 +317,52 @@ final class Store: ObservableObject {
         saveFinance()
     }
     func deleteExpense(_ e: Expense) { expenses.removeAll { $0.id == e.id }; saveFinance() }
+    func saveSalaries() {
+        if let data = try? JSONEncoder().encode(salaries) { try? data.write(to: salaryURL) }
+        publishWidgetSnapshot()
+        NotificationManager.reschedule(items: items, installments: installments, salaries: salaries)
+    }
+    func addSalary(amount: Double, date: Date, note: String = "") {
+        salaries.append(SalaryEntry(id: "salary-\(UUID().uuidString)",
+                                    amount: amount, date: dayString(date), note: note))
+        salaries.sort { $0.date > $1.date }
+        saveSalaries()
+    }
+    func deleteSalary(_ s: SalaryEntry) { salaries.removeAll { $0.id == s.id }; saveSalaries() }
+
+    /// آخر راتب مستلم حتى اليوم — بداية دورة الصرف الحالية.
+    var currentSalary: SalaryEntry? {
+        salaries.filter { ($0.dateValue ?? .distantFuture) <= Date() }
+            .sorted { $0.date > $1.date }.first
+    }
+    /// بداية الدورة: تاريخ آخر راتب، وإلا آخر يوم 24 مرّ.
+    var cycleStart: Date {
+        if let d = currentSalary?.dateValue { return Calendar.current.startOfDay(for: d) }
+        let cal = Calendar.current
+        var comps = cal.dateComponents([.year, .month], from: Date())
+        comps.day = 24
+        let this24 = cal.date(from: comps) ?? Date()
+        if this24 <= Date() { return cal.startOfDay(for: this24) }
+        return cal.startOfDay(for: cal.date(byAdding: .month, value: -1, to: this24) ?? this24)
+    }
+    var cycleExpenses: [Expense] {
+        expenses.filter { $0.currency == "SAR" && ($0.dateValue ?? .distantPast) >= cycleStart }
+    }
+    /// كل ما انصرف في الدورة: مشتريات/أونلاين/سحب/اشتراكات/أقساط/صرف.
+    var spentInCycle: Double {
+        cycleExpenses.filter { !$0.isIncome }.map(\.amount).reduce(0, +)
+    }
+    /// دخل إضافي غير الراتب داخل الدورة.
+    var otherIncomeInCycle: Double {
+        cycleExpenses.filter { $0.isIncome }.map(\.amount).reduce(0, +)
+    }
+    var remainingInCycle: Double {
+        (currentSalary?.amount ?? 0) + otherIncomeInCycle - spentInCycle
+    }
+    func spentInCycle(kind: String) -> Double {
+        cycleExpenses.filter { !$0.isIncome && $0.txnKind == kind }
+            .map(\.amount).reduce(0, +)
+    }
     func upsertInstallment(_ p: InstallmentPlan) {
         if let i = installments.firstIndex(where: { $0.id == p.id }) { installments[i] = p }
         else { installments.append(p) }
@@ -302,11 +381,19 @@ final class Store: ObservableObject {
         }
         if p.remainingPayments == 0, p.totalPayments != nil { p.status = .finished }
         upsertInstallment(p)
+        // القسط المدفوع يظهر في سجل العمليات بالشاشة الرئيسية.
+        upsertExpense(Expense(
+            id: "inst-pay-\(p.id)-\(dayString(Date()))-\(p.paidPayments ?? 0)",
+            title: "قسط \(p.platform) — \(p.title)", merchant: p.merchant,
+            amount: p.installmentAmount, currency: p.currency,
+            date: dayString(Date()), category: "أقساط",
+            paymentMethod: p.paymentMethod, source: "يدوي",
+            note: "دفعة قسط", userAdded: true, kind: "قسط"))
     }
 
     var expensesThisMonth: Double {
         expenses.filter {
-            $0.currency == "SAR" &&
+            $0.currency == "SAR" && !$0.isIncome &&
             Calendar.current.isDate($0.dateValue ?? .distantPast,
                                     equalTo: Date(), toGranularity: .month)
         }.map(\.amount).reduce(0, +)

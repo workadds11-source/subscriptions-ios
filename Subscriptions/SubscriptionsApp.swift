@@ -1,15 +1,18 @@
 import SwiftUI
+import UIKit
 
 @main
 struct SubscriptionsApp: App {
     @StateObject private var store = Store()
+    @AppStorage("appearanceMode") private var appearanceMode = "auto" // auto/light/dark
     var body: some Scene {
         WindowGroup {
             ContentView()
                 .environmentObject(store)
                 .environment(\.layoutDirection, .rightToLeft)
                 .environment(\.locale, Locale(identifier: "ar_SA"))
-                .preferredColorScheme(.light)
+                .preferredColorScheme(appearanceMode == "dark" ? .dark
+                                      : appearanceMode == "light" ? .light : nil)
         }
     }
 }
@@ -25,9 +28,18 @@ enum Theme {
     static let goldDeep = Color(red: 0.00, green: 0.45, blue: 0.48)
     static let coral = Color(red: 1.00, green: 0.42, blue: 0.36)
     static let violet = Color(red: 0.48, green: 0.36, blue: 0.95)
-    static let ink = Color(red: 0.05, green: 0.16, blue: 0.18)
-    static let navy = Color(red: 0.93, green: 0.97, blue: 0.96)
-    static let indigo = Color(red: 0.95, green: 0.93, blue: 1.00)
+    /// Dynamic (light/dark) Pearl Liquid tokens.
+    static func dyn(_ light: (Double, Double, Double),
+                    _ dark: (Double, Double, Double)) -> Color {
+        Color(uiColor: UIColor { trait in
+            let c = trait.userInterfaceStyle == .dark ? dark : light
+            return UIColor(red: c.0, green: c.1, blue: c.2, alpha: 1)
+        })
+    }
+    static let ink = dyn((0.05, 0.16, 0.18), (0.90, 0.96, 0.95))
+    static let navy = dyn((0.93, 0.97, 0.96), (0.03, 0.08, 0.10))
+    static let indigo = dyn((0.95, 0.93, 1.00), (0.07, 0.06, 0.16))
+    static let glassFill = dyn((1.0, 1.0, 1.0), (0.10, 0.16, 0.18))
     static let accentGradient = LinearGradient(
         colors: [Color(red: 0.10, green: 0.85, blue: 0.68),
                  Color(red: 0.05, green: 0.68, blue: 0.82),
@@ -94,15 +106,15 @@ struct GlassSurface<S: InsettableShape>: ViewModifier {
                 .background(Color.white.opacity(tint == nil ? 0.52 : 0.62), in: shape)
                 .glassEffect(.regular.tint((tint ?? .white).opacity(tint == nil ? 0.25 : 0.22)), in: shape)
                 .overlay(shape.strokeBorder(
-                    LinearGradient(colors: [.white.opacity(0.95), Theme.ink.opacity(0.10), .white.opacity(0.65)],
+                    LinearGradient(colors: [.white.opacity(colorScheme == .dark ? 0.35 : 0.95), Theme.ink.opacity(0.10), .white.opacity(colorScheme == .dark ? 0.18 : 0.65)],
                                    startPoint: .top, endPoint: .bottom),
                     lineWidth: increasedContrast ? 1.4 : 0.8))
-                .shadow(color: Theme.goldDeep.opacity(0.16), radius: 22, y: 12)
+                .shadow(color: Theme.goldDeep.opacity(colorScheme == .dark ? 0.35 : 0.16), radius: 22, y: 12)
         } else {
             content
                 .background {
                     shape.fill(reduceTransparency
-                               ? AnyShapeStyle(Color.white.opacity(0.94))
+                               ? AnyShapeStyle(Theme.glassFill.opacity(0.94))
                                : AnyShapeStyle(.ultraThinMaterial))
                     if let tint { shape.fill(tint.opacity(0.10)) }
                     // Specular highlight sweeping from the top edge.
@@ -111,9 +123,9 @@ struct GlassSurface<S: InsettableShape>: ViewModifier {
                         startPoint: .top, endPoint: .center))
                 }
                 .overlay(shape.strokeBorder(
-                    LinearGradient(colors: [.white.opacity(0.95),
+                    LinearGradient(colors: [.white.opacity(colorScheme == .dark ? 0.35 : 0.95),
                                             Theme.ink.opacity(increasedContrast ? 0.28 : 0.10),
-                                            .white.opacity(0.60)],
+                                            .white.opacity(colorScheme == .dark ? 0.18 : 0.60)],
                                    startPoint: .top, endPoint: .bottom),
                     lineWidth: increasedContrast ? 1.4 : 0.8))
                 .shadow(color: Theme.goldDeep.opacity(0.16), radius: 22, y: 12)
@@ -193,8 +205,8 @@ struct FilterChip: View {
                         .overlay(Capsule().strokeBorder(.white.opacity(0.55), lineWidth: 0.8))
                         .shadow(color: color.opacity(0.45), radius: 12, y: 6)
                 } else {
-                    Capsule().fill(Color.white.opacity(0.62))
-                        .overlay(Capsule().strokeBorder(.white.opacity(0.85), lineWidth: 0.8))
+                    Capsule().fill(Theme.glassFill.opacity(0.62))
+                        .overlay(Capsule().strokeBorder(Theme.ink.opacity(0.18), lineWidth: 0.8))
                 }
             }
         }

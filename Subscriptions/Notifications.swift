@@ -8,6 +8,7 @@ enum NotificationManager {
     static let enabledKey = "notifEnabled"
     static let renewalsKey = "notifRenewals"
     static let installmentsKey = "notifInstallments"
+    static let salaryKey = "notifSalary"
 
     static var enabled: Bool {
         UserDefaults.standard.object(forKey: enabledKey) as? Bool ?? true
@@ -17,6 +18,9 @@ enum NotificationManager {
     }
     static var installmentsOn: Bool {
         UserDefaults.standard.object(forKey: installmentsKey) as? Bool ?? true
+    }
+    static var salaryOn: Bool {
+        UserDefaults.standard.object(forKey: salaryKey) as? Bool ?? true
     }
 
     static func requestPermission() async -> Bool {
@@ -42,7 +46,7 @@ enum NotificationManager {
     }
 
     @MainActor
-    static func reschedule(items: [Subscription], installments: [InstallmentPlan]) {
+    static func reschedule(items: [Subscription], installments: [InstallmentPlan], salaries: [SalaryEntry] = []) {
         let center = UNUserNotificationCenter.current()
         center.getPendingNotificationRequests { pending in
             let ours = pending.map(\.identifier).filter { $0.hasPrefix("mosab-money-") }
@@ -50,12 +54,12 @@ enum NotificationManager {
             guard enabled else { return }
             Task {
                 guard await requestPermission() else { return }
-                schedule(items: items, installments: installments)
+                schedule(items: items, installments: installments, salaries: salaries)
             }
         }
     }
 
-    private static func schedule(items: [Subscription], installments: [InstallmentPlan]) {
+    private static func schedule(items: [Subscription], installments: [InstallmentPlan], salaries: [SalaryEntry]) {
         let center = UNUserNotificationCenter.current()
         let cal = Calendar.current
         let today = cal.startOfDay(for: Date())
@@ -113,5 +117,30 @@ enum NotificationManager {
                     on: due)
             }
         }
+        // Salary: reminder every 24th at 9:00 to enter the received salary.
+        // Skips a month whose salary is already entered; schedules 12 months ahead.
+        if salaryOn {
+            let entered = Set(salaries.compactMap { entry -> String? in
+                guard let d = entry.dateValue else { return nil }
+                let c = cal.dateComponents([.year, .month], from: d)
+                return "\(c.year ?? 0)-\(c.month ?? 0)"
+            })
+            var comps = cal.dateComponents([.year, .month], from: today)
+            comps.day = 24
+            var cursor = cal.date(from: comps) ?? today
+            if cal.startOfDay(for: cursor) < today {
+                cursor = cal.date(byAdding: .month, value: 1, to: cursor) ?? cursor
+            }
+            for offset in 0..<12 {
+                guard let day = cal.date(byAdding: .month, value: offset, to: cursor) else { continue }
+                let c = cal.dateComponents([.year, .month], from: day)
+                if entered.contains("\(c.year ?? 0)-\(c.month ?? 0)") { continue }
+                add(id: "mosab-money-salary-\(c.year ?? 0)-\(c.month ?? 0)",
+                    title: "يوم الراتب 💰",
+                    body: "أدخل مبلغ الراتب اللي استلمته عشان يخصم منه الصرف ويظهر الباقي",
+                    on: day)
+            }
+        }
+
     }
 }

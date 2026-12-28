@@ -16,6 +16,10 @@ struct WidgetSnapshot: Codable {
     var nextInstallmentAmount: Double
     var onHoldCount: Int
     var updatedAt: String
+    // Salary cycle (local only; nil when salary not entered / remote fallback)
+    var salaryAmount: Double? = nil
+    var spentSinceSalary: Double? = nil
+    var remainingFromSalary: Double? = nil
 
     static let fallback = WidgetSnapshot(
         monthlyTotal: 130.45, installmentsMonthly: 786.55,

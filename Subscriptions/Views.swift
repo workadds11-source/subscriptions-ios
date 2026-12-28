@@ -7,26 +7,61 @@ struct HomeView: View {
     @EnvironmentObject var store: Store
     @Binding var tab: Int
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var query = ""
+    @State private var kindFilter = "الكل"
+    @State private var addingKind: String? = nil
+    @State private var editingTxn: Expense?
+    @State private var salarySheet = false
+
+    private let kinds = ["الكل", "صرف", "مشتريات", "مشتريات أونلاين", "سحب نقدي",
+                         "اشتراك", "قسط", "دخل"]
 
     var alerts: [Subscription] { store.items.filter { $0.status == .onHold } }
-    var nextRenewal: Subscription? { store.upcoming.first { ($0.daysLeft ?? -1) >= 0 } }
+
+    /// كل العمليات منه وإليه: راتب + دخل + كل أنواع الصرف، الأحدث أولاً.
+    var ledger: [Expense] {
+        var rows = store.expenses
+        if kindFilter == "الكل" || kindFilter == "دخل" {
+            rows += store.salaries.map {
+                Expense(id: "salary-row-\($0.id)", title: "الراتب", merchant: "إيداع راتب",
+                        amount: $0.amount, currency: "SAR", date: $0.date,
+                        category: "راتب", paymentMethod: "", source: "يدوي",
+                        note: $0.note, userAdded: true, kind: "راتب")
+            }
+        }
+        if kindFilter != "الكل" {
+            rows = rows.filter {
+                kindFilter == "دخل" ? $0.isIncome : $0.txnKind == kindFilter
+            }
+        }
+        if !query.isEmpty {
+            rows = rows.filter {
+                $0.title.localizedCaseInsensitiveContains(query) ||
+                $0.merchant.localizedCaseInsensitiveContains(query) ||
+                $0.txnKind.localizedCaseInsensitiveContains(query) ||
+                $0.category.localizedCaseInsensitiveContains(query)
+            }
+        }
+        return rows.sorted { $0.date > $1.date }
+    }
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 18) {
-                    hero
-                    statTiles
-                    financeSection
+                    salaryHero
+                    quickActions
+                    breakdownSection
                     if !alerts.isEmpty { alertsSection }
-                    upcomingSection
-                    channelsSection
+                    upcomingObligations
+                    ledgerSection
                 }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 28)
             }
             .background(AmbientBackground())
-            .navigationTitle("اشتراكاتي")
+            .navigationTitle("مصاريفي")
+            .searchable(text: $query, prompt: "ابحث في كل عملياتك")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { Task { await store.syncIfNeeded(force: true) } } label: {
@@ -36,28 +71,87 @@ struct HomeView: View {
                 }
             }
             .refreshable { await store.syncIfNeeded(force: true) }
+            .sheet(isPresented: $salarySheet) { SalaryEditView() }
+            .sheet(item: Binding(get: { addingKind.map { KindBox(kind: $0) } },
+                                 set: { addingKind = $0?.kind })) { box in
+                ExpenseEditView(expense: nil, presetKind: box.kind)
+            }
+            .sheet(item: $editingTxn) { e in ExpenseEditView(expense: e) }
         }
     }
 
-    private var hero: some View {
+    // MARK: Salary hero — كم اتصرف من الراتب وكم باقي
+
+    private var salaryHero: some View {
         GlassCard(padding: 20, tint: Theme.gold) {
             VStack(alignment: .leading, spacing: 14) {
-                HStack(alignment: .top) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Label("إجماليك الشهري المؤكد", systemImage: "creditcard.fill")
-                            .font(.subheadline.weight(.medium))
-                            .foregroundStyle(.secondary)
-                            .symbolRenderingMode(.hierarchical)
-                        Text(money(store.monthlyTotal))
-                            .font(.system(.largeTitle, design: .rounded).weight(.bold))
-                            .monospacedDigit()
-                            .contentTransition(.numericText())
-                        Text("السنوي \(money(store.monthlyTotal * 12))")
-                            .font(.subheadline).foregroundStyle(.secondary)
-                            .monospacedDigit()
+                if let salary = store.currentSalary {
+                    let spent = store.spentInCycle
+                    let remaining = store.remainingInCycle
+                    let fraction = salary.amount > 0
+                        ? min(1, spent / (salary.amount + store.otherIncomeInCycle)) : 0
+                    HStack(alignment: .top) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Label("الباقي من راتبك", systemImage: "banknote.fill")
+                                .font(.subheadline.weight(.medium))
+                                .foregroundStyle(.secondary)
+                                .symbolRenderingMode(.hierarchical)
+                            Text(money(remaining))
+                                .font(.system(.largeTitle, design: .rounded).weight(.bold))
+                                .monospacedDigit().contentTransition(.numericText())
+                                .foregroundStyle(remaining < 0 ? Theme.coral : .primary)
+                            Text("من راتب \(money(salary.amount)) · \(dayText(salary.date))")
+                                .font(.subheadline).foregroundStyle(.secondary)
+                                .monospacedDigit()
+                        }
+                        Spacer()
+                        ZStack {
+                            Circle().stroke(Theme.ink.opacity(0.10), lineWidth: 9)
+                            Circle()
+                                .trim(from: 0, to: max(0.02, fraction))
+                                .stroke(fraction > 0.85
+                                        ? AnyShapeStyle(Theme.coral)
+                                        : AnyShapeStyle(Theme.accentGradient),
+                                        style: StrokeStyle(lineWidth: 9, lineCap: .round))
+                                .rotationEffect(.degrees(-90))
+                            VStack(spacing: 0) {
+                                Text("\(Int((fraction * 100).rounded()))٪")
+                                    .font(.subheadline.weight(.bold)).monospacedDigit()
+                                Text("انصرف").font(.caption2).foregroundStyle(.secondary)
+                            }
+                        }
+                        .frame(width: 76, height: 76)
+                        .accessibilityLabel("انصرف \(Int((fraction * 100).rounded())) بالمئة من الراتب")
                     }
-                    Spacer()
-                    spendRing
+                    GeometryReader { geo in
+                        ZStack(alignment: .leading) {
+                            Capsule().fill(Theme.ink.opacity(0.08))
+                            Capsule().fill(Theme.accentGradient)
+                                .frame(width: geo.size.width * fraction)
+                        }
+                    }
+                    .frame(height: 9)
+                    HStack(spacing: 16) {
+                        miniStat("انصرف", money(spent), Theme.coral)
+                        miniStat("دخل إضافي", money(store.otherIncomeInCycle), .green)
+                        miniStat("باقي", money(remaining), Theme.gold)
+                        Spacer()
+                        Button { salarySheet = true } label: {
+                            Label("راتب جديد", systemImage: "plus.circle.fill")
+                                .font(.caption.weight(.bold))
+                        }
+                        .frame(minHeight: 44)
+                    }
+                } else {
+                    Label("أدخل راتبك عشان تشوف كم انصرف وكم باقي",
+                          systemImage: "banknote.fill")
+                        .font(.headline).symbolRenderingMode(.hierarchical)
+                    Text("من يوم 24 يجيك تذكير كل شهر. انصرف من \(dayText(dayString(store.cycleStart))) حتى الآن \(money(store.spentInCycle)) في كل العمليات تحت.")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                    Button { salarySheet = true } label: {
+                        Label("أدخل مبلغ الراتب", systemImage: "banknote.fill")
+                    }
+                    .buttonStyle(GlassPrimaryButtonStyle())
                 }
                 Divider().overlay(Theme.ink.opacity(0.10))
                 HStack(spacing: 8) {
@@ -65,121 +159,107 @@ struct HomeView: View {
                         .foregroundStyle(store.lastSync == nil ? Color.orange : Color.green)
                     Text(store.syncState)
                         .font(.caption).foregroundStyle(.secondary).lineLimit(2)
-                    Spacer()
-                    if let next = nextRenewal {
-                        Label("\(next.name) \(daysText(next) ?? "")", systemImage: "bell.badge.fill")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(Theme.gold)
-                            .lineLimit(1)
-                    }
                 }
             }
         }
         .animation(reduceMotion ? nil : .spring(response: 0.5, dampingFraction: 0.85),
-                   value: store.monthlyTotal)
+                   value: store.spentInCycle)
     }
 
-    /// Share of the monthly total taken by the single biggest subscription.
-    private var spendRing: some View {
-        let biggest = store.activePaid.compactMap(\.monthlyPrice).max() ?? 0
-        let fraction = store.monthlyTotal > 0 ? biggest / store.monthlyTotal : 0
-        return ZStack {
-            Circle().stroke(Theme.ink.opacity(0.10), lineWidth: 9)
-            Circle()
-                .trim(from: 0, to: max(0.02, fraction))
-                .stroke(Theme.accentGradient,
-                        style: StrokeStyle(lineWidth: 9, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-            VStack(spacing: 0) {
-                Text("\(Int((fraction * 100).rounded()))٪")
-                    .font(.subheadline.weight(.bold)).monospacedDigit()
-                Text("الأكبر").font(.caption2).foregroundStyle(.secondary)
-            }
-        }
-        .frame(width: 76, height: 76)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("أكبر اشتراك يمثل \(Int((fraction * 100).rounded())) بالمئة من إجماليك الشهري")
-    }
-
-    private var statTiles: some View {
-        HStack(spacing: 12) {
-            statTile("نشطة", store.items.filter { $0.status == .active }.count,
-                     "checkmark.circle.fill", .green)
-            statTile("متعثرة", alerts.count, "exclamationmark.triangle.fill", .red)
-            statTile("ملغية/منتهية",
-                     store.items.filter { $0.status == .cancelled || $0.status == .expired }.count,
-                     "xmark.circle.fill", .gray)
-            statTile("الكل", store.items.count, "rectangle.stack.fill", Theme.gold)
+    private func miniStat(_ title: String, _ value: String, _ color: Color) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).font(.caption2).foregroundStyle(.secondary)
+            Text(value).font(.subheadline.weight(.bold)).monospacedDigit()
+                .foregroundStyle(color)
         }
     }
 
-    private func statTile(_ title: String, _ n: Int, _ icon: String, _ color: Color) -> some View {
-        Button { withAnimation { tab = 1 } } label: {
-            GlassCard(padding: 12) {
-                VStack(spacing: 5) {
-                    Image(systemName: icon)
-                        .font(.title3).foregroundStyle(color)
-                        .symbolRenderingMode(.hierarchical)
-                    Text("\(n)").font(.title2.weight(.bold)).monospacedDigit()
-                        .contentTransition(.numericText())
-                    Text(title).font(.caption2).foregroundStyle(.secondary)
-                        .lineLimit(1).minimumScaleFactor(0.8)
-                }
-                .frame(maxWidth: .infinity)
+    // MARK: Quick add
+
+    private var quickActions: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 10) {
+                quickButton("مصروف", "minus.circle.fill", Theme.coral) { addingKind = "صرف" }
+                quickButton("دخل", "plus.circle.fill", .green) { addingKind = "دخل" }
+                quickButton("سحب نقدي", "banknote.fill", .orange) { addingKind = "سحب نقدي" }
+                quickButton("أونلاين", "cart.fill", Theme.violet) { addingKind = "مشتريات أونلاين" }
+                quickButton("الراتب", "wallet.pass.fill", Theme.gold) { salarySheet = true }
             }
+            .padding(.horizontal, 2)
+        }
+    }
+
+    private func quickButton(_ title: String, _ icon: String, _ color: Color,
+                             action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: 6) {
+                Image(systemName: icon)
+                    .font(.title3.weight(.semibold)).foregroundStyle(.white)
+                    .frame(width: 48, height: 48)
+                    .background(LinearGradient(colors: [color.opacity(0.95), color.opacity(0.65)],
+                                               startPoint: .topLeading, endPoint: .bottomTrailing),
+                                in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .strokeBorder(.white.opacity(0.35), lineWidth: 0.7))
+                Text(title).font(.caption.weight(.semibold)).foregroundStyle(.primary)
+            }
+            .frame(minWidth: 68, minHeight: 44)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(title): \(n). اضغط لعرض الاشتراكات")
     }
 
+    // MARK: Breakdown of this cycle
 
-    private var financeSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            SectionHeader(title: "مالك هذا الشهر", icon: "wallet.pass.fill")
-            HStack(spacing: 12) {
-                Button { withAnimation { tab = 2 } } label: {
-                    GlassCard(padding: 14, tint: Theme.coral) {
-                        VStack(alignment: .leading, spacing: 5) {
-                            Label("المصاريف", systemImage: "bag.fill")
-                                .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-                            Text(money(store.expensesThisMonth))
-                                .font(.title3.weight(.bold)).monospacedDigit()
-                            Text("\(store.expenses.filter { Calendar.current.isDate($0.dateValue ?? .distantPast, equalTo: Date(), toGranularity: .month) }.count) عملية")
-                                .font(.caption2).foregroundStyle(.secondary)
-                        }
-                    }
-                }.buttonStyle(.plain)
-                Button { withAnimation { tab = 3 } } label: {
-                    GlassCard(padding: 14, tint: Theme.violet) {
-                        VStack(alignment: .leading, spacing: 5) {
-                            Label("الأقساط الشهرية", systemImage: "calendar.badge.clock")
-                                .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-                            Text(money(store.installmentsMonthlyTotal))
-                                .font(.title3.weight(.bold)).monospacedDigit()
-                            Text("المتبقي \(money(store.installmentsRemainingTotal))")
-                                .font(.caption2).foregroundStyle(.secondary).lineLimit(1)
-                        }
-                    }
-                }.buttonStyle(.plain)
-            }
-            if let due = store.nextInstallment {
-                Button { withAnimation { tab = 3 } } label: {
-                    GlassCard(tint: Theme.coral) {
-                        HStack(spacing: 12) {
-                            Image(systemName: "bell.badge.fill")
-                                .font(.title3).foregroundStyle(Theme.coral)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("أقرب قسط: \(due.platform) — \(due.title)")
-                                    .font(.subheadline.weight(.semibold)).lineLimit(1)
-                                Text("\(money(due.installmentAmount)) · \(due.nextDueText) · باقي \(due.remainingPayments) دفعات")
-                                    .font(.caption).foregroundStyle(.secondary)
+    private var breakdownSection: some View {
+        let rows: [(String, String, Color, Double)] = [
+            ("مشتريات", "bag.fill", Theme.coral, store.spentInCycle(kind: "مشتريات")),
+            ("مشتريات أونلاين", "cart.fill", Theme.violet, store.spentInCycle(kind: "مشتريات أونلاين")),
+            ("سحب نقدي", "banknote.fill", .orange, store.spentInCycle(kind: "سحب نقدي")),
+            ("اشتراكات", "rectangle.stack.fill", Theme.gold, store.spentInCycle(kind: "اشتراك")),
+            ("أقساط", "calendar.badge.clock", .indigo, store.spentInCycle(kind: "قسط")),
+            ("صرف آخر", "tag.fill", .gray, store.spentInCycle(kind: "صرف")),
+        ].filter { $0.3 > 0 }
+        return VStack(alignment: .leading, spacing: 10) {
+            SectionHeader(title: "وين راح الراتب؟", icon: "chart.pie.fill")
+            GlassCard {
+                if rows.isEmpty {
+                    Label("لا صرف مسجل في هذه الدورة بعد", systemImage: "chart.pie")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                } else {
+                    VStack(spacing: 12) {
+                        ForEach(rows, id: \.0) { row in
+                            HStack(spacing: 10) {
+                                Image(systemName: row.1)
+                                    .font(.caption.weight(.bold)).foregroundStyle(.white)
+                                    .frame(width: 34, height: 34)
+                                    .background(row.2, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                                VStack(alignment: .leading, spacing: 4) {
+                                    HStack {
+                                        Text(row.0).font(.subheadline.weight(.semibold))
+                                        Spacer()
+                                        Text(money(row.3))
+                                            .font(.subheadline.weight(.bold)).monospacedDigit()
+                                        Text(store.spentInCycle > 0
+                                             ? "\(Int((row.3 / store.spentInCycle * 100).rounded()))٪" : "")
+                                            .font(.caption2).foregroundStyle(.secondary)
+                                            .frame(minWidth: 38, alignment: .leading)
+                                    }
+                                    GeometryReader { geo in
+                                        ZStack(alignment: .leading) {
+                                            Capsule().fill(Theme.ink.opacity(0.08))
+                                            Capsule().fill(row.2)
+                                                .frame(width: geo.size.width *
+                                                       (store.spentInCycle > 0
+                                                        ? row.3 / store.spentInCycle : 0))
+                                        }
+                                    }
+                                    .frame(height: 7)
+                                }
                             }
-                            Spacer()
-                            Image(systemName: "chevron.left").font(.caption.weight(.bold))
-                                .foregroundStyle(.tertiary)
                         }
                     }
-                }.buttonStyle(.plain)
+                }
             }
         }
     }
@@ -208,33 +288,81 @@ struct HomeView: View {
         }
     }
 
-    private var upcomingSection: some View {
+    private var upcomingObligations: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SectionHeader(title: "جاي عليك", icon: "calendar.badge.clock")
+            HStack(spacing: 12) {
+                Button { withAnimation { tab = 1 } } label: {
+                    GlassCard(padding: 14, tint: Theme.gold) {
+                        VStack(alignment: .leading, spacing: 5) {
+                            Label("اشتراكات/شهر", systemImage: "rectangle.stack.fill")
+                                .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                            Text(money(store.monthlyTotal))
+                                .font(.title3.weight(.bold)).monospacedDigit()
+                            if let next = store.upcoming.first {
+                                Text("\(next.name) · \(daysText(next) ?? "")")
+                                    .font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                            }
+                        }
+                    }
+                }.buttonStyle(.plain)
+                Button { withAnimation { tab = 3 } } label: {
+                    GlassCard(padding: 14, tint: Theme.violet) {
+                        VStack(alignment: .leading, spacing: 5) {
+                            Label("أقساط/شهر", systemImage: "calendar.badge.clock")
+                                .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                            Text(money(store.installmentsMonthlyTotal))
+                                .font(.title3.weight(.bold)).monospacedDigit()
+                            if let due = store.nextInstallment {
+                                Text("\(due.platform) · \(due.nextDueText)")
+                                    .font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                            }
+                        }
+                    }
+                }.buttonStyle(.plain)
+            }
+        }
+    }
+
+    // MARK: All transactions
+
+    private var ledgerSection: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                SectionHeader(title: "أقرب التجديدات", icon: "calendar.badge.clock")
+                SectionHeader(title: "كل العمليات", icon: "list.bullet.rectangle.fill")
                 Spacer()
-                Button("الكل") { withAnimation { tab = 4 } }
-                    .font(.subheadline.weight(.semibold))
-                    .frame(minHeight: 44)
+                Text("\(ledger.count) عملية")
+                    .font(.caption).foregroundStyle(.secondary)
             }
-            GlassCard(padding: 8) {
-                VStack(spacing: 0) {
-                    let rows = Array(store.upcoming.prefix(6))
-                    if rows.isEmpty {
-                        emptyLine(icon: "calendar.badge.checkmark",
-                                  text: "لا تجديدات قادمة مسجلة")
-                    }
-                    ForEach(Array(rows.enumerated()), id: \.element.id) { idx, s in
-                        NavigationLink { DetailView(s: s) } label: {
-                            HStack(spacing: 10) {
-                                datePill(s)
-                                SubRow(s: s)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(kinds, id: \.self) { k in
+                        FilterChip(title: k, selected: kindFilter == k) {
+                            withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
+                                kindFilter = k
                             }
-                            .padding(.horizontal, 8)
                         }
-                        .buttonStyle(.plain)
-                        if idx < rows.count - 1 {
-                            Divider().overlay(Theme.ink.opacity(0.08)).padding(.leading, 72)
+                    }
+                }
+                .padding(.horizontal, 2)
+            }
+            if ledger.isEmpty {
+                GlassCard {
+                    ContentUnavailableView {
+                        Label("لا عمليات هنا بعد", systemImage: "wallet.pass")
+                    } description: {
+                        Text("أضف أول عملية من الأزرار فوق، أو انتظر المزامنة اليومية من رسائل الشراء.")
+                    }
+                }
+            } else {
+                GlassCard(padding: 8) {
+                    VStack(spacing: 0) {
+                        ForEach(Array(ledger.enumerated()), id: \.element.id) { idx, e in
+                            txnRow(e)
+                            if idx < ledger.count - 1 {
+                                Divider().overlay(Theme.ink.opacity(0.08))
+                                    .padding(.leading, 66)
+                            }
                         }
                     }
                 }
@@ -242,56 +370,130 @@ struct HomeView: View {
         }
     }
 
-    private func datePill(_ s: Subscription) -> some View {
-        VStack(spacing: 0) {
-            Text(s.renewal.map { $0.formatted(.dateTime.day()) } ?? "—")
-                .font(.headline.weight(.bold)).monospacedDigit()
-            Text(s.renewal.map { $0.formatted(.dateTime.month(.abbreviated)) } ?? "")
-                .font(.caption2).foregroundStyle(.secondary)
-        }
-        .frame(width: 48, height: 52)
-        .glass(in: RoundedRectangle(cornerRadius: 14, style: .continuous),
-               tint: (s.daysLeft ?? 99) <= 3 ? .orange : nil)
-        .accessibilityHidden(true)
-    }
-
-    private var channelsSection: some View {
-        let channels = Dictionary(grouping: store.items.filter { $0.status == .active },
-                                  by: \.channel)
-            .map { ChannelStat(channel: $0.key, list: $0.value) }
-            .sorted { $0.list.count > $1.list.count }
-        return VStack(alignment: .leading, spacing: 10) {
-            SectionHeader(title: "قنوات فوترة النشطة", icon: "arrow.left.arrow.right.circle.fill")
-            GlassCard {
-                VStack(spacing: 12) {
-                    if channels.isEmpty {
-                        emptyLine(icon: "creditcard", text: "لا اشتراكات نشطة بعد")
-                    }
-                    ForEach(channels) { stat in
-                        let channel = stat.channel
-                        let list = stat.list
-                        HStack(spacing: 10) {
-                            BrandTile(name: channel, size: 34)
-                            Text(channel).font(.subheadline)
-                            Spacer()
-                            Text("\(list.count)").font(.subheadline.weight(.bold)).monospacedDigit()
-                            Text(money(list.compactMap(\.monthlyPrice).reduce(0, +)))
-                                .font(.caption).foregroundStyle(.secondary).monospacedDigit()
-                                .frame(minWidth: 86, alignment: .leading)
-                        }
-                    }
+    private func txnRow(_ e: Expense) -> some View {
+        let isSalary = e.txnKind == "راتب"
+        return Button {
+            if !isSalary { editingTxn = e }
+        } label: {
+            HStack(spacing: 12) {
+                BrandTile(name: e.title + " " + e.merchant, size: 46,
+                          fallbackSymbol: txnIcon(e.txnKind))
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(e.title.isEmpty ? e.merchant : e.title)
+                        .font(.body.weight(.semibold)).lineLimit(1)
+                    Text([e.txnKind, e.merchant, dayText(e.date), e.paymentMethod]
+                        .filter { !$0.isEmpty }.joined(separator: " · "))
+                        .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    Label(isSalary ? "راتب مستلم"
+                          : e.userAdded ? "أضفته بنفسك" : "من رسالة شراء",
+                          systemImage: isSalary ? "banknote.fill"
+                          : e.userAdded ? "pencil.circle.fill" : "envelope.fill")
+                        .font(.caption2)
+                        .foregroundStyle(e.isIncome ? Color.green
+                                         : e.userAdded ? Theme.violet : Theme.gold)
                 }
+                Spacer(minLength: 8)
+                Text("\(e.isIncome ? "+" : "−")\(money(e.amount))")
+                    .font(.subheadline.weight(.bold)).monospacedDigit()
+                    .foregroundStyle(e.isIncome ? Color.green : Theme.coral)
+            }
+            .padding(.horizontal, 8).padding(.vertical, 7)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .contextMenu {
+            if !isSalary {
+                Button { editingTxn = e } label: { Label("تعديل", systemImage: "pencil") }
+                Button(role: .destructive) {
+                    withAnimation { store.deleteExpense(e) }
+                } label: { Label("حذف", systemImage: "trash") }
             }
         }
+        .accessibilityElement(children: .combine)
     }
 
-
-    private func emptyLine(icon: String, text: String) -> some View {
-        Label(text, systemImage: icon)
-            .font(.subheadline).foregroundStyle(.secondary)
-            .frame(maxWidth: .infinity, minHeight: 44)
+    private func txnIcon(_ kind: String) -> String {
+        switch kind {
+        case "راتب", "دخل": return "banknote.fill"
+        case "سحب نقدي": return "banknote"
+        case "مشتريات أونلاين": return "cart.fill"
+        case "مشتريات": return "bag.fill"
+        case "اشتراك": return "rectangle.stack.fill"
+        case "قسط": return "calendar.badge.clock"
+        default: return "tag.fill"
+        }
     }
 }
+
+private struct KindBox: Identifiable {
+    let kind: String
+    var id: String { kind }
+}
+
+/// إدخال الراتب المستلم (يُطلب كل يوم 24).
+struct SalaryEditView: View {
+    @EnvironmentObject var store: Store
+    @Environment(\.dismiss) private var dismiss
+    @State private var amount = ""
+    @State private var date = Date()
+    @State private var note = ""
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("الراتب المستلم") {
+                    TextField("مبلغ الراتب بالريال", text: $amount)
+                        .keyboardType(.decimalPad)
+                        .font(.title3.weight(.bold))
+                    DatePicker("تاريخ الاستلام", selection: $date,
+                               displayedComponents: .date)
+                    TextField("ملاحظة (اختياري)", text: $note)
+                }
+                Section {
+                    Text("يُخصم من هذا المبلغ كل صرفك من تاريخ الاستلام: مشتريات وأونلاين وسحب نقدي واشتراكات وأقساط، ويظهر الباقي في الشاشة الرئيسية. التذكير يجيك كل يوم 24.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                if !store.salaries.isEmpty {
+                    Section("رواتب سابقة") {
+                        ForEach(store.salaries) { s in
+                            HStack {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(money(s.amount))
+                                        .font(.body.weight(.semibold)).monospacedDigit()
+                                    Text(dayText(s.date))
+                                        .font(.caption).foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                Button(role: .destructive) {
+                                    store.deleteSalary(s)
+                                } label: {
+                                    Image(systemName: "trash")
+                                }
+                                .accessibilityLabel("حذف راتب \(dayText(s.date))")
+                            }
+                        }
+                    }
+                }
+            }
+            .navigationTitle("الراتب")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("إلغاء") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("حفظ") {
+                        let value = Double(amount.replacingOccurrences(of: ",", with: ".")) ?? 0
+                        store.addSalary(amount: value, date: date, note: note)
+                        dismiss()
+                    }
+                    .disabled((Double(amount.replacingOccurrences(of: ",", with: ".")) ?? 0) <= 0)
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+    }
+}
+
 
 // MARK: - Subscriptions list
 
@@ -483,7 +685,7 @@ struct ListView: View {
             Section {
                 ForEach(filtered) { s in
                     NavigationLink { DetailView(s: s) } label: { SubRow(s: s) }
-                        .listRowBackground(Color.white.opacity(0.55))
+                        .listRowBackground(Theme.glassFill.opacity(0.55))
                         .swipeActions(edge: .trailing) {
                             Button(role: .destructive) { pendingDelete = s } label: {
                                 Label("حذف", systemImage: "trash")
@@ -920,7 +1122,7 @@ struct CalendarView: View {
                             .strokeBorder(Theme.gold.opacity(0.65), lineWidth: 1.2))
                 } else if !dayItems.isEmpty {
                     RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .fill(Color.white.opacity(0.55))
+                        .fill(Theme.glassFill.opacity(0.55))
                 }
             }
         }
@@ -1110,6 +1312,9 @@ struct SettingsView: View {
     @AppStorage(NotificationManager.enabledKey) private var notifEnabled = true
     @AppStorage(NotificationManager.renewalsKey) private var notifRenewals = true
     @AppStorage(NotificationManager.installmentsKey) private var notifInstallments = true
+    @AppStorage(NotificationManager.salaryKey) private var notifSalary = true
+    @AppStorage("appearanceMode") private var appearanceMode = "auto"
+    @State private var salarySheet = false
     @State private var notifStatus = "…"
 
 
@@ -1133,6 +1338,7 @@ struct SettingsView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 18) {
+                    appearanceSection
                     syncSection
                     notificationsSection
                     exportSection
@@ -1144,6 +1350,7 @@ struct SettingsView: View {
             }
             .background(AmbientBackground())
             .navigationTitle("الإعدادات")
+            .sheet(isPresented: $salarySheet) { SalaryEditView() }
             .confirmationDialog("استعادة البيانات الأصلية؟", isPresented: $showReset,
                                 titleVisibility: .visible) {
                 Button("استعادة", role: .destructive) {
@@ -1152,6 +1359,39 @@ struct SettingsView: View {
                 Button("إلغاء", role: .cancel) {}
             } message: {
                 Text("ستعود بيانات 2026-12-28 وتضيع تعديلاتك اليدوية.")
+            }
+        }
+    }
+
+    private var appearanceSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SectionHeader(title: "المظهر والراتب", icon: "circle.lefthalf.filled")
+            GlassCard {
+                VStack(alignment: .leading, spacing: 12) {
+                    Picker("المظهر", selection: $appearanceMode) {
+                        Label("تلقائي", systemImage: "circle.lefthalf.filled").tag("auto")
+                        Label("نهاري", systemImage: "sun.max.fill").tag("light")
+                        Label("ليلي", systemImage: "moon.fill").tag("dark")
+                    }
+                    .pickerStyle(.segmented)
+                    Text("تلقائي يتبع وضع جوالك، أو اختر نهاري/ليلي ثابتاً.")
+                        .font(.caption).foregroundStyle(.secondary)
+                    Divider().overlay(Theme.ink.opacity(0.08))
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("الراتب").font(.body.weight(.semibold))
+                            Text(store.currentSalary.map {
+                                "\(money($0.amount)) · \(dayText($0.date)) · الباقي \(money(store.remainingInCycle))"
+                            } ?? "لم تُدخل راتباً بعد — التذكير كل يوم 24")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Button { salarySheet = true } label: {
+                            Label("إدخال", systemImage: "banknote.fill")
+                        }
+                        .buttonStyle(GlassButtonStyle())
+                    }
+                }
             }
         }
     }
@@ -1213,6 +1453,8 @@ struct SettingsView: View {
                         .disabled(!notifEnabled)
                     Toggle("تذكير مواعيد الأقساط", isOn: $notifInstallments)
                         .disabled(!notifEnabled)
+                    Toggle("تذكير الراتب يوم 24", isOn: $notifSalary)
+                        .disabled(!notifEnabled)
                     Text("التذكير قبل الموعد بيوم وفي نفس اليوم 9 صباحاً، وتنبيه للدفع المتعثر. حالة الإذن: " + notifStatus)
                         .font(.caption).foregroundStyle(.secondary)
                     Button {
@@ -1220,7 +1462,8 @@ struct SettingsView: View {
                             _ = await NotificationManager.requestPermission()
                             notifStatus = await NotificationManager.authorizationText()
                             NotificationManager.reschedule(items: store.items,
-                                                           installments: store.installments)
+                                                           installments: store.installments,
+                                                           salaries: store.salaries)
                         }
                     } label: {
                         Label("فعّل الإشعارات", systemImage: "bell.badge.fill")
@@ -1234,13 +1477,16 @@ struct SettingsView: View {
         }
         .task { notifStatus = await NotificationManager.authorizationText() }
         .onChange(of: notifEnabled) { _, _ in
-            NotificationManager.reschedule(items: store.items, installments: store.installments)
+            NotificationManager.reschedule(items: store.items, installments: store.installments, salaries: store.salaries)
         }
         .onChange(of: notifRenewals) { _, _ in
-            NotificationManager.reschedule(items: store.items, installments: store.installments)
+            NotificationManager.reschedule(items: store.items, installments: store.installments, salaries: store.salaries)
         }
         .onChange(of: notifInstallments) { _, _ in
-            NotificationManager.reschedule(items: store.items, installments: store.installments)
+            NotificationManager.reschedule(items: store.items, installments: store.installments, salaries: store.salaries)
+        }
+        .onChange(of: notifSalary) { _, _ in
+            NotificationManager.reschedule(items: store.items, installments: store.installments, salaries: store.salaries)
         }
     }
 
