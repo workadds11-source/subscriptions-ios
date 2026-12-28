@@ -64,6 +64,7 @@ struct SyncPayload: Codable {
     var items: [SyncItem]
     var expenses: [SyncExpense]?
     var installments: [SyncInstallment]?
+    var salaries: [SalaryEntry]?
 }
 struct SyncItem: Codable {
     var id: String
@@ -211,6 +212,7 @@ struct SyncExpense: Codable {
     var id: String; var title: String; var merchant: String
     var amount: Double; var currency: String; var date: String
     var category: String; var source: String; var note: String
+    var kind: String?
 }
 struct SyncInstallment: Codable {
     var id: String; var platform: String; var merchant: String; var title: String
@@ -471,7 +473,7 @@ final class Store: ObservableObject {
                         amount: r.amount, currency: r.currency, date: r.date,
                         category: r.category,
                         paymentMethod: localByID[r.id]?.paymentMethod ?? "",
-                        source: r.source, note: r.note, userAdded: false)
+                        source: r.source, note: r.note, userAdded: false, kind: r.kind)
             }
             merged.append(contentsOf: expenses.filter { $0.userAdded })
             expenses = merged
@@ -489,6 +491,11 @@ final class Store: ObservableObject {
             }
             merged.append(contentsOf: installments.filter { $0.userAdded })
             installments = merged
+        }
+        if let remote = payload.salaries {
+            // رواتب مؤكدة من الكشوف (sync-) تستبدل سابقتها، وإدخال مصعب اليدوي يبقى.
+            salaries = salaries.filter { !$0.id.hasPrefix("sync-salary-") } + remote
+            saveSalaries()
         }
         saveFinance()
     }
