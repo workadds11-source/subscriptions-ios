@@ -7,7 +7,7 @@ enum FinanceSeed {
     static let expenses: [Expense] = [
         Expense(id: "exp-thesify-20261226", title: "thesify SA", merchant: "thesify SA", amount: 62.43, currency: "SAR", date: "2026-12-26", category: "تقنية", paymentMethod: "Visa ••3814", source: "بريد", note: "إيصال Link، €14.95", userAdded: false),
         Expense(id: "exp-d360-in-20261225", title: "حوالة واردة من D360", merchant: "D360 Bank", amount: 2000.00, currency: "SAR", date: "2026-12-25", category: "دخل", paymentMethod: "برق", source: "بنك", note: "حوالة واردة محلية إلى برق", userAdded: false, kind: "دخل"),
-        Expense(id: "exp-basita-pay-20261225", title: "سداد كشف بسيطة", merchant: "تسهيل / بسيطة", amount: 898.80, currency: "SAR", date: "2026-12-25", category: "أقساط", paymentMethod: "مدى برق", source: "بنك", note: "سداد مبلغ كشف بسيطة المستحق قبل 2026-12-27", userAdded: false, kind: "قسط"),
+        Expense(id: "exp-basita-pay-20261225", title: "سداد كشف بسيطة", merchant: "تسهيل (بسيطة)", amount: 898.80, currency: "SAR", date: "2026-12-25", category: "أقساط", paymentMethod: "مدى برق", source: "بنك", note: "سداد مبلغ كشف بسيطة المستحق قبل 2026-12-27", userAdded: false, kind: "قسط"),
         Expense(id: "exp-tamara-pay-20261225", title: "قسط Tamara — نون سوبرمول", merchant: "Tamara", amount: 624.00, currency: "SAR", date: "2026-12-25", category: "أقساط", paymentMethod: "مدى برق", source: "بنك", note: "دفعة يناير مبكراً", userAdded: false, kind: "قسط"),
         Expense(id: "exp-transfer-out-20261225", title: "حوالة صادرة محلية", merchant: "برق", amount: 445.00, currency: "SAR", date: "2026-12-25", category: "تحويلات", paymentMethod: "برق", source: "بنك", note: "حوالة صادرة، رسوم 0", userAdded: false, kind: "صرف"),
         Expense(id: "exp-tabby-pay-20261225", title: "قسط Tabby — نون", merchant: "Tabby", amount: 56.63, currency: "SAR", date: "2026-12-25", category: "أقساط", paymentMethod: "مدى برق", source: "بنك", note: "شراء إنترنت ببطاقة مدى برق", userAdded: false, kind: "قسط"),
@@ -28,8 +28,8 @@ enum FinanceSeed {
         InstallmentPlan(id: "tamara-noon-20261129", platform: "Tamara", merchant: "Noon", title: "طلب نون سوبرمول", totalAmount: 3744.00, installmentAmount: 624.00, currency: "SAR", totalPayments: 6, paidPayments: 2, nextDueDate: "2027-02-01", paymentMethod: "مدى برق", status: .active, note: "إجمالي الطلب 3,360.49، دفعة يناير سُددت مبكراً 2026-12-25، المتبقي 2,496", userAdded: false),
         InstallmentPlan(id: "tamara-okshop-20261118", platform: "Tamara", merchant: "OK SHOP", title: "Grand Theft Auto VI (Xbox)", totalAmount: 423.62, installmentAmount: 105.91, currency: "SAR", totalPayments: 4, paidPayments: 2, nextDueDate: "2027-01-18", paymentMethod: "", status: .active, note: "إجمالي الفاتورة 420، الأخيرة 2027-02-18، المتبقي 211.81", userAdded: false),
         InstallmentPlan(id: "tabby-noon-20261025", platform: "Tabby", merchant: "Noon", title: "طلب نون", totalAmount: 226.56, installmentAmount: 56.64, currency: "SAR", totalPayments: 4, paidPayments: 3, nextDueDate: "2027-01-25", paymentMethod: "مدى برق", status: .active, note: "آخر دفعة 56.66، سدادات 2026-11-25 و2026-12-25", userAdded: false),
-        InstallmentPlan(id: "tasheel-basita", platform: "تسهيل", merchant: "بسيطة", title: "بطاقة بسيطة الائتمانية", totalAmount: nil, installmentAmount: 898.80, currency: "SAR", totalPayments: nil, paidPayments: nil, nextDueDate: nil, paymentMethod: "Mastercard ••4197 (مستنتج)", status: .unknown, note: "بطاقة ائتمانية بسداد متغير: كشف مستحق 898.80 قبل 2026-12-27 وسُدد 2026-12-25", userAdded: false),
-        InstallmentPlan(id: "basita-noon-20261211", platform: "بسيطة", merchant: "Noon", title: "خطة سداد بسيطة — شراء نون", totalAmount: 215.19, installmentAmount: 35.87, currency: "SAR", totalPayments: 6, paidPayments: 0, nextDueDate: nil, paymentMethod: "بسيطة / تسهيل", status: .active, note: "خطة 6 أشهر بمعدل سنوي 24%، المتاح للشراء ببسيطة 20.20، تغيير الخطة قبل 2027-01-01، القسط تقريبي قبل الفوائد", userAdded: false),
+        InstallmentPlan(id: "tasheel-basita", platform: "تسهيل (بسيطة)", merchant: "بسيطة", title: "بطاقة بسيطة الائتمانية", totalAmount: nil, installmentAmount: 898.80, currency: "SAR", totalPayments: nil, paidPayments: nil, nextDueDate: nil, paymentMethod: "Mastercard ••4197 (مستنتج)", status: .unknown, note: "بطاقة ائتمانية بسداد متغير: كشف مستحق 898.80 قبل 2026-12-27 وسُدد 2026-12-25", userAdded: false),
+        InstallmentPlan(id: "basita-noon-20261211", platform: "تسهيل (بسيطة)", merchant: "Noon", title: "خطة سداد بسيطة — شراء نون", totalAmount: 215.19, installmentAmount: 35.87, currency: "SAR", totalPayments: 6, paidPayments: 0, nextDueDate: nil, paymentMethod: "تسهيل (بسيطة)", status: .active, note: "خطة 6 أشهر بمعدل سنوي 24%، المتاح للشراء ببسيطة 20.20، تغيير الخطة قبل 2027-01-01، القسط تقريبي قبل الفوائد", userAdded: false),
         InstallmentPlan(id: "tabby-noon-20251215", platform: "Tabby", merchant: "Noon", title: "طلب نون", totalAmount: 2744.20, installmentAmount: 686.05, currency: "SAR", totalPayments: 4, paidPayments: 4, nextDueDate: nil, paymentMethod: "بطاقتك المرتبطة", status: .finished, note: "أُغلقت 2026-03-25، رسوم تمديد 32.50", userAdded: false),
         InstallmentPlan(id: "tabby-minutes-20260223", platform: "Tabby", merchant: "Noon Minutes", title: "طلب نون مينتس", totalAmount: 305.47, installmentAmount: 76.37, currency: "SAR", totalPayments: 4, paidPayments: 4, nextDueDate: nil, paymentMethod: "بطاقتك المرتبطة", status: .finished, note: "أُغلقت 2026-05-03، رسوم تمديد 14.50", userAdded: false),
         InstallmentPlan(id: "tabby-star-20260306", platform: "Tabby", merchant: "Noon Star", title: "طلب نون ستار", totalAmount: 130.48, installmentAmount: 32.62, currency: "SAR", totalPayments: 4, paidPayments: 4, nextDueDate: nil, paymentMethod: "بطاقتك المرتبطة", status: .finished, note: "أُغلقت 2026-06-01، رسوم تمديد 14.50", userAdded: false),
@@ -603,7 +603,7 @@ struct InstallmentsView: View {
                         }
                     }
                 }
-                Text("تابي وتمارا وتسهيل وأي منصة أخرى — تتحدث يومياً من رسائل الأقساط في بريدك.")
+                Text("تابي وتمارا وتسهيل (بسيطة) وأي منصة أخرى — تتحدث يومياً من رسائل الأقساط في بريدك.")
                     .font(.caption2).foregroundStyle(.secondary)
             }
         }
@@ -682,7 +682,7 @@ struct InstallmentsView: View {
                     ContentUnavailableView {
                         Label("لا أقساط هنا بعد", systemImage: "calendar.badge.clock")
                     } description: {
-                        Text("أضف خطة تابي أو تمارا أو تسهيل بنفسك، أو انتظر المزامنة اليومية.")
+                        Text("أضف خطة تابي أو تمارا أو تسهيل (بسيطة) بنفسك، أو انتظر المزامنة اليومية.")
                     } actions: {
                         Button("أضف خطة") { adding = true }
                             .buttonStyle(GlassPrimaryButtonStyle())
@@ -810,7 +810,7 @@ struct InstallmentEditView: View {
             Form {
                 Section("الخطة") {
                     Picker("المنصة", selection: $platform) {
-                        ForEach(["Tabby", "Tamara", "تسهيل", "أخرى"], id: \.self) {
+                        ForEach(["Tabby", "Tamara", "تسهيل (بسيطة)", "أخرى"], id: \.self) {
                             Text($0).tag($0)
                         }
                     }
@@ -860,7 +860,7 @@ struct InstallmentEditView: View {
             }
             .onAppear {
                 if let p = plan {
-                    platform = ["Tabby", "Tamara", "تسهيل"].contains(p.platform)
+                    platform = ["Tabby", "Tamara", "تسهيل (بسيطة)"].contains(p.platform)
                         ? p.platform : "أخرى"
                     merchant = p.merchant; title = p.title
                     total = p.totalAmount.map { String($0) } ?? ""

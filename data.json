@@ -722,7 +722,7 @@
     {
       "id": "exp-basita-pay-20261225",
       "title": "سداد كشف بسيطة",
-      "merchant": "تسهيل / بسيطة",
+      "merchant": "تسهيل (بسيطة)",
       "amount": 898.8,
       "currency": "SAR",
       "date": "2026-12-25",
@@ -900,7 +900,7 @@
     },
     {
       "id": "tasheel-basita",
-      "platform": "تسهيل",
+      "platform": "تسهيل (بسيطة)",
       "merchant": "بسيطة",
       "title": "بطاقة بسيطة الائتمانية",
       "totalAmount": null,
@@ -909,7 +909,7 @@
       "totalPayments": null,
       "paidPayments": null,
       "nextDueDate": null,
-      "paymentLabel": "تسهيل / بسيطة",
+      "paymentLabel": "تسهيل (بسيطة)",
       "status": "unknown",
       "note": "بطاقة ائتمانية بسداد متغير: كشف مستحق 898.80 قبل 2026-12-27 وسُدد 2026-12-25"
     },
@@ -1095,7 +1095,7 @@
     },
     {
       "id": "basita-noon-20261211",
-      "platform": "بسيطة",
+      "platform": "تسهيل (بسيطة)",
       "merchant": "Noon",
       "title": "خطة سداد بسيطة — شراء نون",
       "totalAmount": 215.19,
@@ -1104,7 +1104,7 @@
       "totalPayments": 6,
       "paidPayments": 0,
       "nextDueDate": null,
-      "paymentLabel": "بسيطة / تسهيل",
+      "paymentLabel": "تسهيل (بسيطة)",
       "status": "active",
       "note": "خطة 6 أشهر بمعدل سنوي 24%، المتاح للشراء ببسيطة 20.20، تغيير الخطة قبل 2027-01-01، القسط تقريبي قبل الفوائد"
     }
