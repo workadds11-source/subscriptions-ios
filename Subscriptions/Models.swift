@@ -113,6 +113,20 @@ struct Expense: Identifiable, Codable, Hashable {
     var note: String
     var userAdded: Bool
     var kind: String? = nil   // صرف/دخل/سحب نقدي/مشتريات أونلاين/مشتريات/اشتراك/قسط (اختياري لتوافق البيانات القديمة)
+    var bank: String? = nil   // SAB / D360 / برق / تسهيل (بسيطة) / Apple / Google Play
+    /// البنك/القناة التي خرجت منها العملية، مع استنتاج للبيانات المحلية القديمة.
+    var bankLabel: String {
+        if let bank, !bank.isEmpty { return bank }
+        let hay = id + " " + paymentMethod + " " + source + " " + merchant
+        if hay.contains("d360") || hay.contains("D360") { return "D360" }
+        if hay.contains("sab") || hay.contains("SAB") || txnKind == "راتب" { return "SAB" }
+        if hay.contains("برق") { return "برق" }
+        if hay.contains("بسيطة") || hay.contains("تسهيل") { return "تسهيل (بسيطة)" }
+        if hay.contains("Google Play") { return "Google Play" }
+        if hay.contains("Apple") { return "Apple" }
+        return "غير مؤكد"
+    }
+    static let banks = ["SAB", "D360", "برق", "تسهيل (بسيطة)", "Apple", "Google Play", "غير مؤكد"]
     var dateValue: Date? { parseDay(date) }
     var txnKind: String {
         if let kind, !kind.isEmpty { return kind }
@@ -212,7 +226,7 @@ struct SyncExpense: Codable {
     var id: String; var title: String; var merchant: String
     var amount: Double; var currency: String; var date: String
     var category: String; var source: String; var note: String
-    var kind: String?
+    var kind: String?; var bank: String?
 }
 struct SyncInstallment: Codable {
     var id: String; var platform: String; var merchant: String; var title: String
@@ -496,7 +510,7 @@ final class Store: ObservableObject {
                         amount: r.amount, currency: r.currency, date: r.date,
                         category: r.category,
                         paymentMethod: localByID[r.id]?.paymentMethod ?? "",
-                        source: r.source, note: r.note, userAdded: false, kind: r.kind)
+                        source: r.source, note: r.note, userAdded: false, kind: r.kind, bank: r.bank)
             }
             merged.append(contentsOf: expenses.filter { $0.userAdded })
             expenses = merged

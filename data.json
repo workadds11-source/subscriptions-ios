@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-28 10:44",
+  "updatedAt": "2026-12-28 10:45",
   "items": [
     {
       "id": "google-ai-plus",
@@ -664,7 +664,8 @@
       "source": "بريد",
       "note": "إيصال Link، €14.95",
       "kind": "مشتريات أونلاين",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "غير مؤكد"
     },
     {
       "id": "exp-d360-20261226-qmat-aldrah-co-2000-1",
@@ -677,7 +678,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261226-qasr-alshawaya-700-1",
@@ -690,7 +692,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261226-qasr-alshawaya-4900-1",
@@ -703,7 +706,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261226-company-aliraqa-2000-1",
@@ -716,7 +720,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261226-ammar-bakeries-350-1",
@@ -729,7 +734,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261226-ammar-bakeries-1000-1",
@@ -742,7 +748,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-tamara-pay-20261225",
@@ -755,7 +762,8 @@
       "source": "بنك",
       "note": "شراء إنترنت ببطاقة مدى برق، دفعة يناير مبكراً",
       "kind": "قسط",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "برق"
     },
     {
       "id": "exp-tabby-pay-20261225",
@@ -768,7 +776,8 @@
       "source": "بنك",
       "note": "شراء إنترنت ببطاقة مدى برق",
       "kind": "قسط",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "برق"
     },
     {
       "id": "exp-googleai-20261225",
@@ -781,7 +790,8 @@
       "source": "بريد",
       "note": "تجديد اشتراك",
       "kind": "اشتراك",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "Google Play"
     },
     {
       "id": "exp-basita-pay-20261225",
@@ -794,7 +804,8 @@
       "source": "بنك",
       "note": "سداد مبلغ كشف بسيطة المستحق قبل 2026-12-27",
       "kind": "قسط",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "برق"
     },
     {
       "id": "exp-d360-20261224-unlimited-imagination-960-1",
@@ -807,7 +818,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261224-q-680-1",
@@ -820,7 +832,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261224-q-18652-1",
@@ -833,7 +846,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261224-q-1480-1",
@@ -846,7 +860,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261224-plate-and-sauce-5200-1",
@@ -859,7 +874,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261222-your-order-grocery-750-1",
@@ -872,7 +888,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261222-your-order-grocery-200-1",
@@ -885,7 +902,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261222-yasser-mohammed-1900-1",
@@ -898,7 +916,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261222-al-raed-al-mumayazah-4350-1",
@@ -911,7 +930,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-transfer-20261221-150",
@@ -924,7 +944,8 @@
       "source": "كشف بنكي",
       "note": "من كشف الحساب",
       "kind": "صرف",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261221-qudrah-telecom-3400-1",
@@ -937,7 +958,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261221-prince-saud-al-2000-1",
@@ -950,7 +972,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261221-kayan-marketing-1000-1",
@@ -963,7 +986,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261221-kayan-1500-1",
@@ -976,7 +1000,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261218-shulat-al-raed-trading-900-1",
@@ -989,7 +1014,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261218-maram-abdullah-1000-1",
@@ -1002,7 +1028,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261218-almarkaz-company-8277-1",
@@ -1015,7 +1042,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261215-dukan-2213-1498-1",
@@ -1028,7 +1056,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261213-binshar-jawharat-1000-1",
@@ -1041,7 +1070,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261213-ammar-bakeries-300-1",
@@ -1054,7 +1084,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261213-almarkaz-company-8186-1",
@@ -1067,7 +1098,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-noon-20261211",
@@ -1080,7 +1112,8 @@
       "source": "بريد + بنك",
       "note": "شراء Noon ببطاقة بسيطة، أُنشئت خطة سداد 6 أشهر",
       "kind": "مشتريات أونلاين",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "تسهيل (بسيطة)"
     },
     {
       "id": "exp-d360-20261210-wafer-akthar-12995-1",
@@ -1093,7 +1126,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261210-sasco-stations-2500-1",
@@ -1106,7 +1140,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261210-dukan-2213-3919-1",
@@ -1119,7 +1154,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-transfer-20261208-75",
@@ -1132,7 +1168,8 @@
       "source": "كشف بنكي",
       "note": "من كشف الحساب",
       "kind": "صرف",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-sadad-20261208-75",
@@ -1145,7 +1182,8 @@
       "source": "كشف بنكي",
       "note": "من كشف الحساب",
       "kind": "صرف",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261206-qasr-alshawaya-3300-1",
@@ -1158,7 +1196,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261205-almustahlic-co-3700-1",
@@ -1171,7 +1210,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261205-almustahlic-co-23-1",
@@ -1184,7 +1224,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261205-almustahlic-co-2277-1",
@@ -1197,7 +1238,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-sab-atm-20261204-500",
@@ -1210,7 +1252,8 @@
       "source": "كشف بنكي",
       "note": "من كشف الحساب",
       "kind": "سحب نقدي",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "SAB"
     },
     {
       "id": "exp-sab-atm-20261204-1200",
@@ -1223,7 +1266,8 @@
       "source": "كشف بنكي",
       "note": "من كشف الحساب",
       "kind": "سحب نقدي",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "SAB"
     },
     {
       "id": "exp-ytlite-20261203",
@@ -1236,7 +1280,8 @@
       "source": "بريد",
       "note": "تجديد اشتراك",
       "kind": "اشتراك",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "Google Play"
     },
     {
       "id": "exp-pager-20261203",
@@ -1249,7 +1294,8 @@
       "source": "بريد",
       "note": "فاتورة سلة؛ محاولة دفع 89 لدى System32 رُفضت رصيد غير كافٍ على بطاقة برق في 2026-12-03",
       "kind": "مشتريات أونلاين",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "غير مؤكد"
     },
     {
       "id": "exp-d360-20261203-roast-chicken-3000-1",
@@ -1262,7 +1308,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261203-dukan-2213-7071-1",
@@ -1275,7 +1322,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261203-ammar-bakeries-200-1",
@@ -1288,7 +1336,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261201-wafer-akthar-5145-1",
@@ -1301,7 +1350,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261201-sasco-stations-3000-1",
@@ -1314,7 +1364,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261201-maram-abdullah-2000-1",
@@ -1327,7 +1378,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-intlfee-20261130-100",
@@ -1340,7 +1392,8 @@
       "source": "كشف بنكي",
       "note": "من كشف الحساب",
       "kind": "صرف",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-noon-20261129",
@@ -1353,7 +1406,8 @@
       "source": "بريد",
       "note": "تأكيد طلب نون",
       "kind": "مشتريات أونلاين",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "غير مؤكد"
     },
     {
       "id": "exp-d360-transfer-20261128-400",
@@ -1366,7 +1420,8 @@
       "source": "كشف بنكي",
       "note": "من كشف الحساب",
       "kind": "صرف",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-snap-20261126",
@@ -1379,7 +1434,8 @@
       "source": "بريد",
       "note": "ثم 16.99/شهر",
       "kind": "اشتراك",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "Google Play"
     },
     {
       "id": "exp-d360-20261126-youssef-alluqmani-4600-1",
@@ -1392,7 +1448,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261126-sasco-stations-1500-1",
@@ -1405,7 +1462,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261126-almarkaz-company-25884-1",
@@ -1418,7 +1476,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261126-almarkaz-company-223-1",
@@ -1431,7 +1490,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261126-al-raed-al-mumayazah-2600-1",
@@ -1444,7 +1504,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-tasheel-pay-20261125",
@@ -1457,7 +1518,8 @@
       "source": "كشف بنكي",
       "note": "من كشف الحساب",
       "kind": "قسط",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "SAB"
     },
     {
       "id": "exp-tabby-pay-20261125",
@@ -1470,7 +1532,8 @@
       "source": "كشف بنكي",
       "note": "من كشف الحساب",
       "kind": "قسط",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "SAB"
     },
     {
       "id": "exp-googleai-20261125",
@@ -1483,7 +1546,8 @@
       "source": "بريد",
       "note": "تجديد اشتراك",
       "kind": "اشتراك",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "Google Play"
     },
     {
       "id": "exp-d360-intl-20261125-300",
@@ -1496,7 +1560,8 @@
       "source": "كشف بنكي",
       "note": "من كشف الحساب",
       "kind": "صرف",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-transfer-20261124-50",
@@ -1509,7 +1574,8 @@
       "source": "كشف بنكي",
       "note": "من كشف الحساب",
       "kind": "صرف",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-transfer-20261124-30",
@@ -1522,7 +1588,8 @@
       "source": "كشف بنكي",
       "note": "من كشف الحساب",
       "kind": "صرف",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261124-al-falban-plumbing-1500-1",
@@ -1535,7 +1602,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261121-wafer-akthar-12705-1",
@@ -1548,7 +1616,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261121-sasco-stations-3000-1",
@@ -1561,7 +1630,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261121-alyakht-market-8663-1",
@@ -1574,7 +1644,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261121-alyakht-market-2395-1",
@@ -1587,7 +1658,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261117-wafer-akthar-7985-1",
@@ -1600,7 +1672,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261117-wafer-akthar-575-1",
@@ -1613,7 +1686,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261117-wafer-akthar-320-1",
@@ -1626,7 +1700,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261117-company-nun-1200-1",
@@ -1639,7 +1714,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261117-al-raed-al-mumayazah-2100-1",
@@ -1652,7 +1728,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261114-sasco-stations-3000-1",
@@ -1665,7 +1742,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261114-fawlalghamidi-1700-1",
@@ -1678,7 +1756,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261114-al-raed-distinguished-4250-1",
@@ -1691,7 +1770,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-transfer-20261112-80",
@@ -1704,7 +1784,8 @@
       "source": "كشف بنكي",
       "note": "من كشف الحساب",
       "kind": "صرف",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261112-wafer-akthar-10495-1",
@@ -1717,7 +1798,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261112-fawlalghamidi-2900-1",
@@ -1730,7 +1812,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261112-alhamra-lights-3300-1",
@@ -1743,7 +1826,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261112-al-raed-distinguished-2600-1",
@@ -1756,7 +1840,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261112-al-raed-al-mumayazah-500-1",
@@ -1769,7 +1854,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261112-al-raed-al-mumayazah-1400-1",
@@ -1782,7 +1868,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-openbubbles-20261110",
@@ -1795,7 +1882,8 @@
       "source": "بريد",
       "note": "أُلغي بعدها",
       "kind": "مشتريات أونلاين",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "Google Play"
     },
     {
       "id": "exp-d360-20261110-wafer-akthar-550-1",
@@ -1808,7 +1896,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261110-almarkaz-company-1000-1",
@@ -1821,7 +1910,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261109-sasco-stations-3000-1",
@@ -1834,7 +1924,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261109-fawlalghamidi-2300-1",
@@ -1847,7 +1938,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261109-al-raed-distinguished-100-1",
@@ -1860,7 +1952,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261108-yasser-mohammed-2000-1",
@@ -1873,7 +1966,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-sab-wallet-20261107-35",
@@ -1886,7 +1980,8 @@
       "source": "كشف بنكي",
       "note": "من كشف الحساب",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "SAB"
     },
     {
       "id": "exp-d360-20261107-omdat-albalad-3700-1",
@@ -1899,7 +1994,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-sab-wallet-20261105-6099",
@@ -1912,7 +2008,8 @@
       "source": "كشف بنكي",
       "note": "من كشف الحساب",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "SAB"
     },
     {
       "id": "exp-d360-20261105-wafer-akthar-13120-1",
@@ -1925,7 +2022,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261105-sasco-stations-4100-1",
@@ -1938,7 +2036,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261105-almarkaz-company-2301-1",
@@ -1951,7 +2050,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261105-al-raed-distinguished-1100-1",
@@ -1964,7 +2064,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261104-google-youtube-card-1699-1",
@@ -1977,7 +2078,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "اشتراك",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261101-muasasat-abdallah-400-1",
@@ -1990,7 +2092,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261101-markaz-mazn-alruwaad-5600-1",
@@ -2003,7 +2106,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-d360-20261101-jameel-maharq-est-4000-1",
@@ -2016,7 +2120,8 @@
       "source": "كشف D360",
       "note": "شراء نقاط بيع D360",
       "kind": "مشتريات",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "D360"
     },
     {
       "id": "exp-charity-20261031",
@@ -2029,7 +2134,8 @@
       "source": "بريد",
       "note": "فاتورة سلة",
       "kind": "صرف",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "غير مؤكد"
     },
     {
       "id": "exp-tabby-pay-20261025",
@@ -2042,7 +2148,8 @@
       "source": "كشف بنكي",
       "note": "من كشف الحساب",
       "kind": "قسط",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "SAB"
     },
     {
       "id": "exp-tasheel-pay-20261023",
@@ -2055,7 +2162,8 @@
       "source": "كشف بنكي",
       "note": "من كشف الحساب",
       "kind": "قسط",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "SAB"
     },
     {
       "id": "exp-tabby-pay-20261023",
@@ -2068,7 +2176,8 @@
       "source": "كشف بنكي",
       "note": "من كشف الحساب",
       "kind": "قسط",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "SAB"
     },
     {
       "id": "exp-yt-20261002",
@@ -2081,7 +2190,8 @@
       "source": "بريد",
       "note": "أُلغي لاحقاً",
       "kind": "اشتراك",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "Google Play"
     },
     {
       "id": "exp-chatgpt-20260923",
@@ -2094,7 +2204,8 @@
       "source": "بريد",
       "note": "أُلغي لاحقاً",
       "kind": "اشتراك",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "Google Play"
     },
     {
       "id": "exp-uber-20260910",
@@ -2107,7 +2218,8 @@
       "source": "بريد",
       "note": "إيصال Uber",
       "kind": "صرف",
-      "paymentLabel": ""
+      "paymentLabel": "",
+      "bank": "غير مؤكد"
     }
   ],
   "installments": [

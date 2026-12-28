@@ -9,6 +9,7 @@ struct HomeView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var query = ""
     @State private var kindFilter = "الكل"
+    @State private var bankFilter = "كل البنوك"
     @State private var addingKind: String? = nil
     @State private var editingTxn: Expense?
     @State private var salarySheet = false
@@ -26,7 +27,7 @@ struct HomeView: View {
                 Expense(id: "salary-row-\($0.id)", title: "الراتب", merchant: "إيداع راتب",
                         amount: $0.amount, currency: "SAR", date: $0.date,
                         category: "راتب", paymentMethod: "", source: "يدوي",
-                        note: $0.note, userAdded: true, kind: "راتب")
+                        note: $0.note, userAdded: true, kind: "راتب", bank: "SAB")
             }
         }
         if kindFilter != "الكل" {
@@ -34,8 +35,12 @@ struct HomeView: View {
                 kindFilter == "دخل" ? $0.isIncome : $0.txnKind == kindFilter
             }
         }
+        if bankFilter != "كل البنوك" {
+            rows = rows.filter { $0.bankLabel == bankFilter }
+        }
         if !query.isEmpty {
             rows = rows.filter {
+                $0.bankLabel.localizedCaseInsensitiveContains(query) ||
                 $0.title.localizedCaseInsensitiveContains(query) ||
                 $0.merchant.localizedCaseInsensitiveContains(query) ||
                 $0.txnKind.localizedCaseInsensitiveContains(query) ||
@@ -346,6 +351,18 @@ struct HomeView: View {
                 }
                 .padding(.horizontal, 2)
             }
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    FilterChip(title: "كل البنوك", icon: "building.columns.fill",
+                               selected: bankFilter == "كل البنوك") { bankFilter = "كل البنوك" }
+                    ForEach(Expense.banks, id: \.self) { b in
+                        FilterChip(title: b, icon: "building.columns.fill",
+                                   color: BankBadge.color(b),
+                                   selected: bankFilter == b) { bankFilter = b }
+                    }
+                }
+                .padding(.horizontal, 2)
+            }
             if ledger.isEmpty {
                 GlassCard {
                     ContentUnavailableView {
@@ -384,13 +401,16 @@ struct HomeView: View {
                     Text([e.txnKind, e.merchant, dayText(e.date), e.paymentMethod]
                         .filter { !$0.isEmpty }.joined(separator: " · "))
                         .font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                    Label(isSalary ? "راتب مستلم"
+                    HStack(spacing: 6) {
+                        BankBadge(bank: e.bankLabel)
+                        Label(isSalary ? "راتب مستلم"
                           : e.userAdded ? "أضفته بنفسك" : "من رسالة شراء",
                           systemImage: isSalary ? "banknote.fill"
                           : e.userAdded ? "pencil.circle.fill" : "envelope.fill")
                         .font(.caption2)
                         .foregroundStyle(e.isIncome ? Color.green
                                          : e.userAdded ? Theme.violet : Theme.gold)
+                    }
                 }
                 Spacer(minLength: 8)
                 Text("\(e.isIncome ? "+" : "−")\(money(e.amount))")
