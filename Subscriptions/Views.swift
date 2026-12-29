@@ -53,7 +53,7 @@ struct HomeView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 18) {
+                VStack(spacing: 24) {
                     salaryHero
                     quickActions
                     breakdownSection
@@ -62,7 +62,7 @@ struct HomeView: View {
                     ledgerSection
                 }
                 .padding(.horizontal, 16)
-                .padding(.bottom, 28)
+                .padding(.bottom, 32)
             }
             .background(AmbientBackground())
             .navigationTitle("مصاريفي")
@@ -88,82 +88,92 @@ struct HomeView: View {
     // MARK: Salary hero — كم اتصرف من الراتب وكم باقي
 
     private var salaryHero: some View {
-        GlassCard(padding: 20, tint: Theme.gold) {
-            VStack(alignment: .leading, spacing: 14) {
+        FullBleedHero(colors: [Color(red: 0.00, green: 0.62, blue: 0.56),
+                               Color(red: 0.05, green: 0.68, blue: 0.82),
+                               Theme.violet]) {
+            VStack(alignment: .leading, spacing: DS.s2) {
                 if let salary = store.currentSalary {
                     let spent = store.spentInCycle
                     let remaining = store.remainingInCycle
                     let fraction = salary.amount > 0
                         ? min(1, spent / (salary.amount + store.otherIncomeInCycle)) : 0
-                    HStack(alignment: .top) {
-                        VStack(alignment: .leading, spacing: 4) {
+                    HStack(alignment: .top, spacing: DS.s2) {
+                        VStack(alignment: .leading, spacing: DS.s1) {
                             Label("الباقي من راتبك", systemImage: "banknote.fill")
-                                .font(.subheadline.weight(.medium))
-                                .foregroundStyle(.secondary)
+                                .font(DS.caption.weight(.semibold))
+                                .foregroundStyle(.white.opacity(0.85))
                                 .symbolRenderingMode(.hierarchical)
+                            // The one key number: first and biggest on screen.
                             Text(money(remaining))
-                                .font(.system(.largeTitle, design: .rounded).weight(.bold))
+                                .font(DS.hero)
                                 .monospacedDigit().contentTransition(.numericText())
-                                .foregroundStyle(remaining < 0 ? Theme.coral : .primary)
+                                .lineLimit(1).minimumScaleFactor(0.7)
+                                .foregroundStyle(remaining < 0
+                                                 ? Color(red: 1.0, green: 0.78, blue: 0.72)
+                                                 : .white)
                             Text("من راتب \(money(salary.amount)) · \(dayText(salary.date))")
-                                .font(.subheadline).foregroundStyle(.secondary)
+                                .font(DS.caption).foregroundStyle(.white.opacity(0.85))
                                 .monospacedDigit()
                         }
                         Spacer()
                         ZStack {
-                            Circle().stroke(Theme.ink.opacity(0.10), lineWidth: 9)
+                            Circle().stroke(Color.white.opacity(0.25), lineWidth: 8)
                             Circle()
                                 .trim(from: 0, to: max(0.02, fraction))
-                                .stroke(fraction > 0.85
-                                        ? AnyShapeStyle(Theme.coral)
-                                        : AnyShapeStyle(Theme.accentGradient),
-                                        style: StrokeStyle(lineWidth: 9, lineCap: .round))
+                                .stroke(fraction > 0.85 ? Theme.coral : Color.white,
+                                        style: StrokeStyle(lineWidth: 8, lineCap: .round))
                                 .rotationEffect(.degrees(-90))
-                            VStack(spacing: 0) {
+                            VStack(spacing: DS.half) {
                                 Text("\(Int((fraction * 100).rounded()))٪")
-                                    .font(.subheadline.weight(.bold)).monospacedDigit()
-                                Text("انصرف").font(.caption2).foregroundStyle(.secondary)
+                                    .font(DS.body.weight(.bold)).monospacedDigit()
+                                Text("انصرف").font(DS.caption)
+                                    .foregroundStyle(.white.opacity(0.85))
                             }
                         }
-                        .frame(width: 76, height: 76)
+                        .frame(width: 80, height: 80)
                         .accessibilityLabel("انصرف \(Int((fraction * 100).rounded())) بالمئة من الراتب")
                     }
                     GeometryReader { geo in
                         ZStack(alignment: .leading) {
-                            Capsule().fill(Theme.ink.opacity(0.08))
-                            Capsule().fill(Theme.accentGradient)
+                            Capsule().fill(Color.white.opacity(0.25))
+                            Capsule().fill(Color.white)
                                 .frame(width: geo.size.width * fraction)
                         }
                     }
-                    .frame(height: 9)
-                    HStack(spacing: 16) {
-                        miniStat("انصرف", money(spent), Theme.coral)
-                        miniStat("دخل إضافي", money(store.otherIncomeInCycle), .green)
-                        miniStat("باقي", money(remaining), Theme.gold)
-                        Spacer()
-                        Button { salarySheet = true } label: {
-                            Label("راتب جديد", systemImage: "plus.circle.fill")
-                                .font(.caption.weight(.bold))
-                        }
-                        .frame(minHeight: 44)
+                    .frame(height: 8)
+                    // Layered glass details floating on the hero.
+                    HStack(spacing: DS.s1) {
+                        HeroGlassStat(title: "انصرف", value: money(spent))
+                        HeroGlassStat(title: "دخل إضافي", value: money(store.otherIncomeInCycle))
+                        HeroGlassStat(title: "باقي", value: money(remaining))
                     }
+                    Button { salarySheet = true } label: {
+                        Label("راتب جديد", systemImage: "plus.circle.fill")
+                            .font(DS.caption.weight(.bold))
+                            .padding(.horizontal, DS.s2)
+                            .frame(minHeight: 44)
+                            .background(Color.white.opacity(0.18), in: Capsule())
+                            .overlay(Capsule().strokeBorder(.white.opacity(0.30),
+                                                            lineWidth: 0.8))
+                    }
+                    .buttonStyle(.plain)
                 } else {
                     Label("أدخل راتبك عشان تشوف كم انصرف وكم باقي",
                           systemImage: "banknote.fill")
-                        .font(.headline).symbolRenderingMode(.hierarchical)
+                        .font(DS.title).symbolRenderingMode(.hierarchical)
                     Text("من يوم 24 يجيك تذكير كل شهر. انصرف من \(dayText(dayString(store.cycleStart))) حتى الآن \(money(store.spentInCycle)) في كل العمليات تحت.")
-                        .font(.subheadline).foregroundStyle(.secondary)
+                        .font(DS.body).foregroundStyle(.white.opacity(0.9))
                     Button { salarySheet = true } label: {
                         Label("أدخل مبلغ الراتب", systemImage: "banknote.fill")
                     }
                     .buttonStyle(GlassPrimaryButtonStyle())
                 }
-                Divider().overlay(Theme.ink.opacity(0.10))
-                HStack(spacing: 8) {
+                Divider().overlay(Color.white.opacity(0.25))
+                HStack(spacing: DS.s1) {
                     Image(systemName: store.lastSync == nil ? "icloud.slash" : "checkmark.icloud.fill")
                         .foregroundStyle(store.lastSync == nil ? Color.orange : Color.green)
                     Text(store.syncState)
-                        .font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                        .font(DS.caption).foregroundStyle(.white.opacity(0.85)).lineLimit(2)
                 }
             }
         }
@@ -171,33 +181,25 @@ struct HomeView: View {
                    value: store.spentInCycle)
     }
 
-    private func miniStat(_ title: String, _ value: String, _ color: Color) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(title).font(.caption2).foregroundStyle(.secondary)
-            Text(value).font(.subheadline.weight(.bold)).monospacedDigit()
-                .foregroundStyle(color)
-        }
-    }
-
     // MARK: Quick add
 
     private var quickActions: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 10) {
+            HStack(spacing: 8) {
                 quickButton("مصروف", "minus.circle.fill", Theme.coral) { addingKind = "صرف" }
                 quickButton("دخل", "plus.circle.fill", .green) { addingKind = "دخل" }
                 quickButton("سحب نقدي", "banknote.fill", .orange) { addingKind = "سحب نقدي" }
                 quickButton("أونلاين", "cart.fill", Theme.violet) { addingKind = "مشتريات أونلاين" }
                 quickButton("الراتب", "wallet.pass.fill", Theme.gold) { salarySheet = true }
             }
-            .padding(.horizontal, 2)
+            .padding(.horizontal, 4)
         }
     }
 
     private func quickButton(_ title: String, _ icon: String, _ color: Color,
                              action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            VStack(spacing: 6) {
+            VStack(spacing: 8) {
                 Image(systemName: icon)
                     .font(.title3.weight(.semibold)).foregroundStyle(.white)
                     .frame(width: 48, height: 48)
@@ -224,30 +226,30 @@ struct HomeView: View {
             ("أقساط", "calendar.badge.clock", .indigo, store.spentInCycle(kind: "قسط")),
             ("صرف آخر", "tag.fill", .gray, store.spentInCycle(kind: "صرف")),
         ].filter { $0.3 > 0 }
-        return VStack(alignment: .leading, spacing: 10) {
+        return VStack(alignment: .leading, spacing: 8) {
             SectionHeader(title: "وين راح الراتب؟", icon: "chart.pie.fill")
             GlassCard {
                 if rows.isEmpty {
                     Label("لا صرف مسجل في هذه الدورة بعد", systemImage: "chart.pie")
-                        .font(.subheadline).foregroundStyle(.secondary)
+                        .font(.body).foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, minHeight: 44)
                 } else {
-                    VStack(spacing: 12) {
+                    VStack(spacing: 16) {
                         ForEach(rows, id: \.0) { row in
-                            HStack(spacing: 10) {
+                            HStack(spacing: 8) {
                                 Image(systemName: row.1)
                                     .font(.caption.weight(.bold)).foregroundStyle(.white)
                                     .frame(width: 34, height: 34)
                                     .background(row.2, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
                                 VStack(alignment: .leading, spacing: 4) {
                                     HStack {
-                                        Text(row.0).font(.subheadline.weight(.semibold))
+                                        Text(row.0).font(.body.weight(.semibold))
                                         Spacer()
                                         Text(money(row.3))
-                                            .font(.subheadline.weight(.bold)).monospacedDigit()
+                                            .font(.body.weight(.bold)).monospacedDigit()
                                         Text(store.spentInCycle > 0
                                              ? "\(Int((row.3 / store.spentInCycle * 100).rounded()))٪" : "")
-                                            .font(.caption2).foregroundStyle(.secondary)
+                                            .font(.caption).foregroundStyle(.secondary)
                                             .frame(minWidth: 38, alignment: .leading)
                                     }
                                     GeometryReader { geo in
@@ -270,14 +272,14 @@ struct HomeView: View {
     }
 
     private var alertsSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
             SectionHeader(title: "تنبيهات تحتاج انتباهك", icon: "bell.badge.fill")
             ForEach(alerts) { s in
                 NavigationLink { DetailView(s: s) } label: {
                     GlassCard(tint: .red) {
-                        HStack(spacing: 12) {
+                        HStack(spacing: 16) {
                             IconTile(s: s, size: 44)
-                            VStack(alignment: .leading, spacing: 3) {
+                            VStack(alignment: .leading, spacing: 4) {
                                 Text(s.name).font(.body.weight(.semibold))
                                 Text(s.note).font(.caption).foregroundStyle(.secondary)
                                     .lineLimit(3)
@@ -294,33 +296,33 @@ struct HomeView: View {
     }
 
     private var upcomingObligations: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
             SectionHeader(title: "جاي عليك", icon: "calendar.badge.clock")
-            HStack(spacing: 12) {
+            HStack(spacing: 16) {
                 Button { withAnimation { tab = 1 } } label: {
-                    GlassCard(padding: 14, tint: Theme.gold) {
-                        VStack(alignment: .leading, spacing: 5) {
+                    GlassCard(padding: 16, tint: Theme.gold) {
+                        VStack(alignment: .leading, spacing: 8) {
                             Label("اشتراكات/شهر", systemImage: "rectangle.stack.fill")
                                 .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                             Text(money(store.monthlyTotal))
                                 .font(.title3.weight(.bold)).monospacedDigit()
                             if let next = store.upcoming.first {
                                 Text("\(next.name) · \(daysText(next) ?? "")")
-                                    .font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                                    .font(.caption).foregroundStyle(.secondary).lineLimit(1)
                             }
                         }
                     }
                 }.buttonStyle(.plain)
                 Button { withAnimation { tab = 3 } } label: {
-                    GlassCard(padding: 14, tint: Theme.violet) {
-                        VStack(alignment: .leading, spacing: 5) {
+                    GlassCard(padding: 16, tint: Theme.violet) {
+                        VStack(alignment: .leading, spacing: 8) {
                             Label("أقساط/شهر", systemImage: "calendar.badge.clock")
                                 .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                             Text(money(store.installmentsMonthlyTotal))
                                 .font(.title3.weight(.bold)).monospacedDigit()
                             if let due = store.nextInstallment {
                                 Text("\(due.platform) · \(due.nextDueText)")
-                                    .font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                                    .font(.caption).foregroundStyle(.secondary).lineLimit(1)
                             }
                         }
                     }
@@ -332,7 +334,7 @@ struct HomeView: View {
     // MARK: All transactions
 
     private var ledgerSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
             HStack {
                 SectionHeader(title: "كل العمليات", icon: "list.bullet.rectangle.fill")
                 Spacer()
@@ -349,7 +351,7 @@ struct HomeView: View {
                         }
                     }
                 }
-                .padding(.horizontal, 2)
+                .padding(.horizontal, 4)
             }
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
@@ -361,7 +363,7 @@ struct HomeView: View {
                                    selected: bankFilter == b) { bankFilter = b }
                     }
                 }
-                .padding(.horizontal, 2)
+                .padding(.horizontal, 4)
             }
             if ledger.isEmpty {
                 GlassCard {
@@ -378,7 +380,7 @@ struct HomeView: View {
                             txnRow(e)
                             if idx < ledger.count - 1 {
                                 Divider().overlay(Theme.ink.opacity(0.08))
-                                    .padding(.leading, 66)
+                                    .padding(.leading, 64)
                             }
                         }
                     }
@@ -392,32 +394,32 @@ struct HomeView: View {
         return Button {
             if !isSalary { editingTxn = e }
         } label: {
-            HStack(spacing: 12) {
+            HStack(spacing: 16) {
                 BrandTile(name: e.title + " " + e.merchant, size: 46,
                           fallbackSymbol: txnIcon(e.txnKind))
-                VStack(alignment: .leading, spacing: 3) {
+                VStack(alignment: .leading, spacing: 4) {
                     Text(e.title.isEmpty ? e.merchant : e.title)
                         .font(.body.weight(.semibold)).lineLimit(1)
                     Text([e.txnKind, e.merchant, dayText(e.date), e.paymentMethod]
                         .filter { !$0.isEmpty }.joined(separator: " · "))
                         .font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                    HStack(spacing: 6) {
+                    HStack(spacing: 8) {
                         BankBadge(bank: e.bankLabel)
                         Label(isSalary ? "راتب مستلم"
                           : e.userAdded ? "أضفته بنفسك" : "من رسالة شراء",
                           systemImage: isSalary ? "banknote.fill"
                           : e.userAdded ? "pencil.circle.fill" : "envelope.fill")
-                        .font(.caption2)
+                        .font(.caption)
                         .foregroundStyle(e.isIncome ? Color.green
                                          : e.userAdded ? Theme.violet : Theme.gold)
                     }
                 }
                 Spacer(minLength: 8)
                 Text("\(e.isIncome ? "+" : "−")\(money(e.amount))")
-                    .font(.subheadline.weight(.bold)).monospacedDigit()
+                    .font(.body.weight(.bold)).monospacedDigit()
                     .foregroundStyle(e.isIncome ? Color.green : Theme.coral)
             }
-            .padding(.horizontal, 8).padding(.vertical, 7)
+            .padding(.horizontal, 8).padding(.vertical, 8)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -477,7 +479,7 @@ struct SalaryEditView: View {
                     Section("رواتب سابقة") {
                         ForEach(store.salaries) { s in
                             HStack {
-                                VStack(alignment: .leading, spacing: 2) {
+                                VStack(alignment: .leading, spacing: 4) {
                                     Text(money(s.amount))
                                         .font(.body.weight(.semibold)).monospacedDigit()
                                     Text(dayText(s.date))
@@ -679,11 +681,11 @@ struct ListView: View {
 
     private var cardList: some View {
         ScrollView {
-            LazyVStack(spacing: 12) {
+            LazyVStack(spacing: 16) {
                 resultCount
                 ForEach(filtered) { s in
                     NavigationLink { DetailView(s: s) } label: {
-                        GlassCard(padding: 14) { SubRow(s: s) }
+                        GlassCard(padding: 16) { SubRow(s: s) }
                     }
                     .buttonStyle(.plain)
                     .contextMenu {
@@ -695,7 +697,7 @@ struct ListView: View {
                 }
             }
             .padding(.horizontal, 16)
-            .padding(.bottom, 28)
+            .padding(.bottom, 32)
         }
         .refreshable { await store.syncIfNeeded(force: true) }
     }
@@ -746,13 +748,13 @@ struct DetailView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 18) {
-                GlassCard(padding: 20, tint: current.status.color) {
-                    VStack(spacing: 12) {
+            VStack(spacing: 24) {
+                GlassCard(padding: 24, tint: current.status.color) {
+                    VStack(spacing: 16) {
                         IconTile(s: current, size: 84)
-                        Text(current.name).font(.title2.weight(.bold))
+                        Text(current.name).font(.title3.weight(.bold))
                             .multilineTextAlignment(.center)
-                        Text(current.plan).font(.subheadline).foregroundStyle(.secondary)
+                        Text(current.plan).font(.body).foregroundStyle(.secondary)
                             .multilineTextAlignment(.center)
                         StatusBadge(status: current.status)
                         if let p = current.price, p > 0 {
@@ -766,7 +768,7 @@ struct DetailView: View {
                         if current.renewal != nil {
                             Label("\(dateText(current))\(daysText(current).map { " · \($0)" } ?? "")",
                                   systemImage: "calendar.badge.clock")
-                                .font(.subheadline.weight(.semibold))
+                                .font(.body.weight(.semibold))
                                 .foregroundStyle(Theme.gold)
                         }
                     }
@@ -803,7 +805,7 @@ struct DetailView: View {
                 .foregroundStyle(.red)
             }
             .padding(.horizontal, 16)
-            .padding(.bottom, 28)
+            .padding(.bottom, 32)
         }
         .background(AmbientBackground())
         .navigationTitle(current.name)
@@ -817,11 +819,11 @@ struct DetailView: View {
     }
 
     private var rowDivider: some View {
-        Divider().overlay(Theme.ink.opacity(0.08)).padding(.leading, 44)
+        Divider().overlay(Theme.ink.opacity(0.08)).padding(.leading, 48)
     }
 
     private func infoRow(_ icon: String, _ key: String, _ value: String) -> some View {
-        HStack(alignment: .top, spacing: 12) {
+        HStack(alignment: .top, spacing: 16) {
             Image(systemName: icon)
                 .font(.body).foregroundStyle(Theme.gold)
                 .frame(width: 32, height: 32)
@@ -833,7 +835,7 @@ struct DetailView: View {
             Text(value).multilineTextAlignment(.trailing)
                 .textSelection(.enabled)
         }
-        .padding(.vertical, 10)
+        .padding(.vertical, 8)
         .frame(minHeight: 44)
         .accessibilityElement(children: .combine)
     }
@@ -1000,13 +1002,13 @@ struct CalendarView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 18) {
+                VStack(spacing: 24) {
                     GlassCard {
-                        VStack(spacing: 14) {
+                        VStack(spacing: 16) {
                             monthHeader
                             weekdayHeader
-                            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 7),
-                                      spacing: 6) {
+                            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 7),
+                                      spacing: 8) {
                                 ForEach(Array(days.enumerated()), id: \.offset) { _, day in
                                     if let day { dayCell(day) }
                                     else { Color.clear.frame(height: 48) }
@@ -1015,7 +1017,7 @@ struct CalendarView: View {
                         }
                     }
 
-                    VStack(alignment: .leading, spacing: 10) {
+                    VStack(alignment: .leading, spacing: 8) {
                         HStack {
                             SectionHeader(
                                 title: selectedDay.map {
@@ -1025,7 +1027,7 @@ struct CalendarView: View {
                             Spacer()
                             if selectedDay != nil {
                                 Button("الشهر كله") { selectedDay = nil }
-                                    .font(.subheadline.weight(.semibold))
+                                    .font(.body.weight(.semibold))
                                     .frame(minHeight: 44)
                             }
                         }
@@ -1035,13 +1037,13 @@ struct CalendarView: View {
                                       ? "لا تجديدات هذا الشهر"
                                       : "لا تجديدات في هذا اليوم",
                                       systemImage: "calendar.badge.checkmark")
-                                    .font(.subheadline).foregroundStyle(.secondary)
+                                    .font(.body).foregroundStyle(.secondary)
                                     .frame(maxWidth: .infinity, minHeight: 44)
                             }
                         } else {
                             ForEach(shownItems) { s in
                                 NavigationLink { DetailView(s: s) } label: {
-                                    GlassCard(padding: 14) { SubRow(s: s) }
+                                    GlassCard(padding: 16) { SubRow(s: s) }
                                 }
                                 .buttonStyle(.plain)
                             }
@@ -1049,7 +1051,7 @@ struct CalendarView: View {
                     }
                 }
                 .padding(.horizontal, 16)
-                .padding(.bottom, 28)
+                .padding(.bottom, 32)
             }
             .background(AmbientBackground())
             .navigationTitle("تقويم التجديدات")
@@ -1070,14 +1072,14 @@ struct CalendarView: View {
             Button {
                 withAnimation { month = cal.date(byAdding: .month, value: -1, to: month) ?? month }
             } label: {
-                Image(systemName: "chevron.right.circle.fill").font(.title2)
+                Image(systemName: "chevron.right.circle.fill").font(.title3)
             }
             .frame(width: 44, height: 44)
             .accessibilityLabel("الشهر السابق")
             Spacer()
-            VStack(spacing: 2) {
+            VStack(spacing: 4) {
                 Text(month, format: .dateTime.month(.wide).year())
-                    .font(.headline)
+                    .font(DS.title)
                 Text("\(monthItems.count) تجديداً · \(money(monthItems.compactMap(\.monthlyPrice).reduce(0, +)))")
                     .font(.caption).foregroundStyle(.secondary).monospacedDigit()
             }
@@ -1085,7 +1087,7 @@ struct CalendarView: View {
             Button {
                 withAnimation { month = cal.date(byAdding: .month, value: 1, to: month) ?? month }
             } label: {
-                Image(systemName: "chevron.left.circle.fill").font(.title2)
+                Image(systemName: "chevron.left.circle.fill").font(.title3)
             }
             .frame(width: 44, height: 44)
             .accessibilityLabel("الشهر التالي")
@@ -1097,10 +1099,10 @@ struct CalendarView: View {
             let idx = (cal.firstWeekday - 1 + i) % 7
             return cal.veryShortWeekdaySymbols[idx]
         }
-        return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 7),
-                         spacing: 6) {
+        return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 7),
+                         spacing: 8) {
             ForEach(Array(symbols.enumerated()), id: \.offset) { _, sym in
-                Text(sym).font(.caption2.weight(.bold)).foregroundStyle(.secondary)
+                Text(sym).font(.caption.weight(.bold)).foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity)
             }
         }
@@ -1116,12 +1118,12 @@ struct CalendarView: View {
                 selectedDay = isSelected ? nil : day
             }
         } label: {
-            VStack(spacing: 3) {
+            VStack(spacing: 4) {
                 Text("\(cal.component(.day, from: day))")
-                    .font(.subheadline.weight(isToday || isSelected ? .bold : .medium))
+                    .font(.body.weight(isToday || isSelected ? .bold : .medium))
                     .monospacedDigit()
                     .foregroundStyle(isSelected ? .white : Theme.ink)
-                HStack(spacing: 3) {
+                HStack(spacing: 4) {
                     ForEach(Array(dayItems.prefix(3).enumerated()), id: \.offset) { _, s in
                         Circle().fill(isSelected ? Color.black.opacity(0.55) : s.status.color)
                             .frame(width: 5, height: 5)
@@ -1179,14 +1181,14 @@ struct StatsView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 18) {
+                VStack(spacing: 24) {
                     summaryCards
                     statusChart
                     topSpenders
                     categoryChart
                 }
                 .padding(.horizontal, 16)
-                .padding(.bottom, 28)
+                .padding(.bottom, 32)
             }
             .background(AmbientBackground())
             .navigationTitle("الإحصائيات")
@@ -1194,12 +1196,12 @@ struct StatsView: View {
     }
 
     private var summaryCards: some View {
-        VStack(spacing: 12) {
-            HStack(spacing: 12) {
+        VStack(spacing: 16) {
+            HStack(spacing: 16) {
                 bigStat("الشهري المؤكد", money(store.monthlyTotal), "banknote.fill", Theme.gold)
                 bigStat("السنوي", money(store.monthlyTotal * 12), "calendar", .blue)
             }
-            HStack(spacing: 12) {
+            HStack(spacing: 16) {
                 bigStat("كل العناصر", "\(store.items.count)", "rectangle.stack.fill", .purple)
                 bigStat("توفير الملغية شهرياً", money(cancelledSavings),
                         "leaf.fill", .green)
@@ -1208,13 +1210,13 @@ struct StatsView: View {
     }
 
     private func bigStat(_ title: String, _ value: String, _ icon: String, _ color: Color) -> some View {
-        GlassCard(padding: 14) {
-            VStack(alignment: .leading, spacing: 6) {
+        GlassCard(padding: 16) {
+            VStack(alignment: .leading, spacing: 8) {
                 Label(title, systemImage: icon)
                     .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                     .symbolRenderingMode(.hierarchical)
                 Text(value)
-                    .font(.system(.title3, design: .rounded).weight(.bold))
+                    .font(.title3.weight(.bold))
                     .monospacedDigit().lineLimit(1).minimumScaleFactor(0.75)
             }
         }
@@ -1222,7 +1224,7 @@ struct StatsView: View {
     }
 
     private var statusChart: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
             SectionHeader(title: "التوزيع حسب الحالة", icon: "chart.pie.fill")
             GlassCard {
                 HStack(spacing: 16) {
@@ -1252,7 +1254,7 @@ struct StatsView: View {
     }
 
     private var topSpenders: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
             SectionHeader(title: "أغلى الاشتراكات النشطة", icon: "crown.fill")
             GlassCard {
                 let top = store.activePaid.sorted {
@@ -1260,14 +1262,14 @@ struct StatsView: View {
                 }
                 if top.isEmpty {
                     Label("لا اشتراكات نشطة مدفوعة", systemImage: "crown")
-                        .font(.subheadline).foregroundStyle(.secondary)
+                        .font(.body).foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, minHeight: 44)
                 } else {
-                    VStack(spacing: 14) {
+                    VStack(spacing: 16) {
                         ForEach(Array(top.enumerated()), id: \.element.id) { idx, s in
                             NavigationLink { DetailView(s: s) } label: {
-                                VStack(spacing: 6) {
-                                    HStack(spacing: 10) {
+                                VStack(spacing: 8) {
+                                    HStack(spacing: 8) {
                                         Text("\(idx + 1)")
                                             .font(.caption.weight(.bold))
                                             .frame(width: 24, height: 24)
@@ -1279,11 +1281,11 @@ struct StatsView: View {
                                                              ? .white
                                                              : .primary)
                                         IconTile(s: s, size: 36)
-                                        Text(s.name).font(.subheadline.weight(.semibold))
+                                        Text(s.name).font(.body.weight(.semibold))
                                             .lineLimit(1)
                                         Spacer()
                                         Text(money(s.monthlyPrice ?? 0))
-                                            .font(.subheadline.weight(.bold)).monospacedDigit()
+                                            .font(.body.weight(.bold)).monospacedDigit()
                                     }
                                     ProgressView(value: s.monthlyPrice ?? 0,
                                                  total: max(top.first?.monthlyPrice ?? 1, 0.01))
@@ -1299,7 +1301,7 @@ struct StatsView: View {
     }
 
     private var categoryChart: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
             SectionHeader(title: "حسب الفئة", icon: "tag.fill")
             GlassCard {
                 Chart(categoryCounts) { stat in
@@ -1307,7 +1309,7 @@ struct StatsView: View {
                         .cornerRadius(6)
                         .foregroundStyle(Theme.accentGradient)
                         .annotation(position: .trailing) {
-                            Text("\(stat.count)").font(.caption2.weight(.bold)).monospacedDigit()
+                            Text("\(stat.count)").font(.caption.weight(.bold)).monospacedDigit()
                         }
                 }
                 .frame(height: CGFloat(max(categoryCounts.count, 1)) * 30 + 12)
@@ -1357,7 +1359,7 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 18) {
+                VStack(spacing: 24) {
                     appearanceSection
                     syncSection
                     notificationsSection
@@ -1366,7 +1368,7 @@ struct SettingsView: View {
                     aboutSection
                 }
                 .padding(.horizontal, 16)
-                .padding(.bottom, 28)
+                .padding(.bottom, 32)
             }
             .background(AmbientBackground())
             .navigationTitle("الإعدادات")
@@ -1384,10 +1386,10 @@ struct SettingsView: View {
     }
 
     private var appearanceSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
             SectionHeader(title: "المظهر والراتب", icon: "circle.lefthalf.filled")
             GlassCard {
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: 16) {
                     Picker("المظهر", selection: $appearanceMode) {
                         Label("تلقائي", systemImage: "circle.lefthalf.filled").tag("auto")
                         Label("نهاري", systemImage: "sun.max.fill").tag("light")
@@ -1398,7 +1400,7 @@ struct SettingsView: View {
                         .font(.caption).foregroundStyle(.secondary)
                     Divider().overlay(Theme.ink.opacity(0.08))
                     HStack {
-                        VStack(alignment: .leading, spacing: 2) {
+                        VStack(alignment: .leading, spacing: 4) {
                             Text("الراتب").font(.body.weight(.semibold))
                             Text(store.currentSalary.map {
                                 "\(money($0.amount)) · \(dayText($0.date)) · الباقي \(money(store.remainingInCycle))"
@@ -1417,18 +1419,18 @@ struct SettingsView: View {
     }
 
     private var syncSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
             SectionHeader(title: "المزامنة اليومية", icon: "arrow.triangle.2.circlepath.circle.fill")
             GlassCard {
-                VStack(alignment: .leading, spacing: 12) {
-                    HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 16) {
+                    HStack(spacing: 8) {
                         Image(systemName: store.lastSync == nil
                               ? "icloud.slash" : "checkmark.icloud.fill")
-                            .font(.title2)
+                            .font(.title3)
                             .foregroundStyle(store.lastSync == nil ? Color.orange : Color.green)
                             .symbolRenderingMode(.hierarchical)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(store.syncState).font(.subheadline.weight(.semibold))
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(store.syncState).font(.body.weight(.semibold))
                             if let last = store.lastSync {
                                 Text("آخر مزامنة: " + last.formatted(.dateTime.day().month().hour().minute()))
                                     .font(.caption).foregroundStyle(.secondary)
@@ -1463,10 +1465,10 @@ struct SettingsView: View {
     }
 
     private var notificationsSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
             SectionHeader(title: "الإشعارات والودجت", icon: "bell.badge.fill")
             GlassCard {
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: 16) {
                     Toggle("الإشعارات", isOn: $notifEnabled)
                         .font(.body.weight(.semibold))
                     Toggle("تذكير تجديد الاشتراكات", isOn: $notifRenewals)
@@ -1511,7 +1513,7 @@ struct SettingsView: View {
     }
 
     private var exportSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
             SectionHeader(title: "تصدير ومشاركة", icon: "square.and.arrow.up.circle.fill")
             GlassCard(padding: 8) {
                 VStack(spacing: 0) {
@@ -1519,7 +1521,7 @@ struct SettingsView: View {
                         settingsRow("tablecells.fill", "مشاركة CSV",
                                     "جدول الاشتراكات (والمصاريف والأقساط في ملخص المشاركة)", .green)
                     }
-                    Divider().overlay(Theme.ink.opacity(0.08)).padding(.leading, 60)
+                    Divider().overlay(Theme.ink.opacity(0.08)).padding(.leading, 64)
                     ShareLink(item: summary) {
                         settingsRow("text.bubble.fill", "مشاركة ملخص",
                                     "الإجمالي والعدادات", .blue)
@@ -1530,13 +1532,13 @@ struct SettingsView: View {
     }
 
     private var dataSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
             SectionHeader(title: "البيانات", icon: "externaldrive.fill")
             GlassCard(padding: 8) {
                 VStack(spacing: 0) {
                     settingsRow("rectangle.stack.fill", "كل العناصر",
                                 "\(store.items.count) اشتراكاً · \(store.expenses.count) مصروفاً · \(store.installments.count) خطة أقساط", .purple, chevron: false)
-                    Divider().overlay(Theme.ink.opacity(0.08)).padding(.leading, 60)
+                    Divider().overlay(Theme.ink.opacity(0.08)).padding(.leading, 64)
                     Button(role: .destructive) { showReset = true } label: {
                         settingsRow("arrow.counterclockwise.circle.fill",
                                     "استعادة البيانات الأصلية",
@@ -1551,18 +1553,18 @@ struct SettingsView: View {
         GlassCard {
             VStack(alignment: .leading, spacing: 8) {
                 Label("حول البرنامج", systemImage: "info.circle.fill")
-                    .font(.headline).symbolRenderingMode(.hierarchical)
+                    .font(DS.title).symbolRenderingMode(.hierarchical)
                 Text("برنامج مال مصعب — اشتراكات ومصاريف وأقساط في مكان واحد، Snapchat+ اشتراك واحد بدون تكرار. التعديلات اليدوية تُحفظ على جهازك، والمزامنة اليومية تجلب رسائل الشراء والأقساط الجديدة فقط.")
                     .font(.caption).foregroundStyle(.secondary)
                 Label("Pearl Liquid Glass · Apple HIG · SF Symbols", systemImage: "sparkles")
-                    .font(.caption2).foregroundStyle(Theme.gold)
+                    .font(.caption).foregroundStyle(Theme.gold)
             }
         }
     }
 
     private func settingsRow(_ icon: String, _ title: String, _ subtitle: String,
                              _ color: Color, chevron: Bool = true) -> some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 16) {
             Image(systemName: icon)
                 .font(.body.weight(.semibold)).foregroundStyle(.white)
                 .frame(width: 36, height: 36)
@@ -1572,7 +1574,7 @@ struct SettingsView: View {
                 .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
                     .strokeBorder(.white.opacity(0.30), lineWidth: 0.7))
                 .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 1) {
+            VStack(alignment: .leading, spacing: 4) {
                 Text(title).font(.body).foregroundStyle(.primary)
                 Text(subtitle).font(.caption).foregroundStyle(.secondary)
             }

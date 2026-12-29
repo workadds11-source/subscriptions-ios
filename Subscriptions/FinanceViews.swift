@@ -228,9 +228,9 @@ struct BankBadge: View {
     }
     var body: some View {
         Label(bank, systemImage: "building.columns.fill")
-            .font(.caption2.weight(.bold))
+            .font(.caption.weight(.bold))
             .foregroundStyle(Self.color(bank))
-            .padding(.horizontal, 7).padding(.vertical, 2.5)
+            .padding(.horizontal, 8).padding(.vertical, 4)
             .background(Self.color(bank).opacity(0.13), in: Capsule())
             .overlay(Capsule().strokeBorder(Self.color(bank).opacity(0.45), lineWidth: 0.8))
             .lineLimit(1)
@@ -324,7 +324,7 @@ struct ExpensesView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 18) {
+                VStack(spacing: 24) {
                     hero
                     filters
                     if !categoryStats.isEmpty { categorySection }
@@ -332,7 +332,7 @@ struct ExpensesView: View {
                     listSection
                 }
                 .padding(.horizontal, 16)
-                .padding(.bottom, 28)
+                .padding(.bottom, 32)
             }
             .background(AmbientBackground())
             .navigationTitle("المصاريف")
@@ -365,27 +365,29 @@ struct ExpensesView: View {
     }
 
     private var hero: some View {
-        GlassCard(padding: 20, tint: Theme.coral) {
-            VStack(alignment: .leading, spacing: 12) {
+        FullBleedHero(colors: [Theme.coral, Color(red: 0.85, green: 0.30, blue: 0.55),
+                               Theme.violet]) {
+            VStack(alignment: .leading, spacing: DS.s2) {
                 Label("مصاريف \(period.rawValue)", systemImage: "wallet.pass.fill")
-                    .font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
+                    .font(DS.caption.weight(.semibold))
+                    .foregroundStyle(.white.opacity(0.85))
                     .symbolRenderingMode(.hierarchical)
+                // The one key number: first and biggest on screen.
                 Text(money(periodTotal))
-                    .font(.system(.largeTitle, design: .rounded).weight(.bold))
+                    .font(DS.hero)
                     .monospacedDigit().contentTransition(.numericText())
-                HStack(spacing: 14) {
-                    Label("\(filtered.count) عملية", systemImage: "list.bullet")
+                    .lineLimit(1).minimumScaleFactor(0.7)
+                HStack(spacing: DS.s1) {
+                    HeroGlassStat(title: "عمليات", value: "\(filtered.count)")
                     if !filtered.isEmpty {
-                        Label("المتوسط \(money(periodTotal / Double(max(1, filtered.count))))",
-                              systemImage: "chart.bar.fill")
+                        HeroGlassStat(title: "المتوسط",
+                                      value: money(periodTotal / Double(max(1, filtered.count))))
                     }
-                    Spacer()
-                    Label(store.syncState, systemImage: "arrow.triangle.2.circlepath")
-                        .lineLimit(1)
                 }
-                .font(.caption).foregroundStyle(.secondary)
+                Label(store.syncState, systemImage: "arrow.triangle.2.circlepath")
+                    .font(DS.caption).foregroundStyle(.white.opacity(0.85)).lineLimit(1)
                 Text("تتحدث تلقائياً كل يوم من رسائل الشراء في بريدك، وتقدر تضيف بنفسك بزر +.")
-                    .font(.caption2).foregroundStyle(.secondary)
+                    .font(DS.caption).foregroundStyle(.white.opacity(0.85))
             }
         }
     }
@@ -402,7 +404,7 @@ struct ExpensesView: View {
                         }
                     }
                 }
-                .padding(.horizontal, 2)
+                .padding(.horizontal, 4)
             }
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
@@ -417,7 +419,7 @@ struct ExpensesView: View {
                         }
                     }
                 }
-                .padding(.horizontal, 2)
+                .padding(.horizontal, 4)
             }
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
@@ -432,28 +434,28 @@ struct ExpensesView: View {
                         }
                     }
                 }
-                .padding(.horizontal, 2)
+                .padding(.horizontal, 4)
             }
         }
     }
 
     private var categorySection: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
             SectionHeader(title: "حسب الفئة", icon: "chart.pie.fill")
             GlassCard {
-                VStack(spacing: 12) {
+                VStack(spacing: 16) {
                     ForEach(categoryStats) { stat in
-                        HStack(spacing: 10) {
+                        HStack(spacing: 8) {
                             CategoryTile(category: stat.category, size: 34)
                             VStack(alignment: .leading, spacing: 4) {
                                 HStack {
-                                    Text(stat.category).font(.subheadline.weight(.semibold))
+                                    Text(stat.category).font(.body.weight(.semibold))
                                     Spacer()
                                     Text(money(stat.total))
-                                        .font(.subheadline.weight(.bold)).monospacedDigit()
+                                        .font(.body.weight(.bold)).monospacedDigit()
                                     Text(periodTotal > 0
                                          ? "\(Int((stat.total / periodTotal * 100).rounded()))٪" : "")
-                                        .font(.caption2).foregroundStyle(.secondary)
+                                        .font(.caption).foregroundStyle(.secondary)
                                         .frame(minWidth: 38, alignment: .leading)
                                 }
                                 GeometryReader { geo in
@@ -475,7 +477,7 @@ struct ExpensesView: View {
     }
 
     private var monthsSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
             SectionHeader(title: "آخر ٦ شهور", icon: "chart.bar.fill")
             GlassCard {
                 Chart(monthStats) { stat in
@@ -491,13 +493,13 @@ struct ExpensesView: View {
     }
 
     private var listSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
             HStack {
                 SectionHeader(title: "العمليات", icon: "list.bullet.rectangle.fill")
                 Spacer()
                 Button { adding = true } label: {
                     Label("إضافة", systemImage: "plus")
-                        .font(.subheadline.weight(.semibold))
+                        .font(.body.weight(.semibold))
                 }
                 .frame(minHeight: 44)
             }
@@ -519,7 +521,7 @@ struct ExpensesView: View {
                             expenseRow(e)
                             if idx < filtered.count - 1 {
                                 Divider().overlay(Theme.ink.opacity(0.08))
-                                    .padding(.leading, 66)
+                                    .padding(.leading, 64)
                             }
                         }
                     }
@@ -530,32 +532,32 @@ struct ExpensesView: View {
 
     private func expenseRow(_ e: Expense) -> some View {
         Button { editing = e } label: {
-            HStack(spacing: 12) {
+            HStack(spacing: 16) {
                 BrandTile(name: e.title + " " + e.merchant, size: 46,
                           fallbackSymbol: ExpenseCategory.icon(e.category))
-                VStack(alignment: .leading, spacing: 3) {
+                VStack(alignment: .leading, spacing: 4) {
                     Text(e.title.isEmpty ? e.merchant : e.title)
                         .font(.body.weight(.semibold)).lineLimit(1)
                     Text([e.merchant, dayText(e.date), e.paymentMethod]
                         .filter { !$0.isEmpty }.joined(separator: " · "))
                         .font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                    HStack(spacing: 6) {
+                    HStack(spacing: 8) {
                         BankBadge(bank: e.bankLabel)
                         Label(e.userAdded ? "أضفته بنفسك" : "من رسالة شراء",
                           systemImage: e.userAdded ? "pencil.circle.fill" : "envelope.fill")
-                        .font(.caption2)
+                        .font(.caption)
                         .foregroundStyle(e.userAdded ? Theme.violet : Theme.gold)
                     }
                 }
                 Spacer(minLength: 8)
-                VStack(alignment: .trailing, spacing: 2) {
+                VStack(alignment: .trailing, spacing: 4) {
                     Text("\(e.isIncome ? "+" : "−")\(money(e.amount))")
-                        .font(.subheadline.weight(.bold)).monospacedDigit()
+                        .font(.body.weight(.bold)).monospacedDigit()
                         .foregroundStyle(e.isIncome ? Color.green : Theme.coral)
-                    Text(e.category).font(.caption2).foregroundStyle(.secondary)
+                    Text(e.category).font(.caption).foregroundStyle(.secondary)
                 }
             }
-            .padding(.horizontal, 8).padding(.vertical, 7)
+            .padding(.horizontal, 8).padding(.vertical, 8)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -688,14 +690,14 @@ struct InstallmentsView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 18) {
+                VStack(spacing: 24) {
                     hero
                     filters
                     if !platformStats.isEmpty { analysisSection }
                     plansSection
                 }
                 .padding(.horizontal, 16)
-                .padding(.bottom, 28)
+                .padding(.bottom, 32)
             }
             .background(AmbientBackground())
             .navigationTitle("الأقساط الشهرية")
@@ -714,38 +716,29 @@ struct InstallmentsView: View {
     }
 
     private var hero: some View {
-        GlassCard(padding: 20, tint: Theme.violet) {
-            VStack(alignment: .leading, spacing: 12) {
+        FullBleedHero(colors: [Theme.violet, Color(red: 0.30, green: 0.25, blue: 0.85),
+                               Theme.goldDeep]) {
+            VStack(alignment: .leading, spacing: DS.s2) {
                 Label("التزامك الشهري بالأقساط", systemImage: "calendar.badge.clock")
-                    .font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
+                    .font(DS.caption.weight(.semibold))
+                    .foregroundStyle(.white.opacity(0.85))
                     .symbolRenderingMode(.hierarchical)
+                // The one key number: first and biggest on screen.
                 Text(money(store.installmentsMonthlyTotal))
-                    .font(.system(.largeTitle, design: .rounded).weight(.bold))
+                    .font(DS.hero)
                     .monospacedDigit().contentTransition(.numericText())
-                HStack(spacing: 16) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("المتبقي الكلي").font(.caption2).foregroundStyle(.secondary)
-                        Text(money(store.installmentsRemainingTotal))
-                            .font(.subheadline.weight(.bold)).monospacedDigit()
-                    }
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("خطط نشطة").font(.caption2).foregroundStyle(.secondary)
-                        Text("\(store.activeInstallments.count)")
-                            .font(.subheadline.weight(.bold)).monospacedDigit()
-                    }
-                    Spacer()
+                    .lineLimit(1).minimumScaleFactor(0.7)
+                HStack(spacing: DS.s1) {
+                    HeroGlassStat(title: "المتبقي الكلي",
+                                  value: money(store.installmentsRemainingTotal))
+                    HeroGlassStat(title: "خطط نشطة",
+                                  value: "\(store.activeInstallments.count)")
                     if let due = store.nextInstallment {
-                        VStack(alignment: .trailing, spacing: 2) {
-                            Text("أقرب موعد").font(.caption2).foregroundStyle(.secondary)
-                            Text(due.nextDueText)
-                                .font(.subheadline.weight(.bold))
-                                .foregroundStyle((due.daysLeft ?? 99) <= 3
-                                                 ? Theme.coral : Theme.gold)
-                        }
+                        HeroGlassStat(title: "أقرب موعد", value: due.nextDueText)
                     }
                 }
                 Text("تابي وتمارا وتسهيل (بسيطة) وأي منصة أخرى — تتحدث يومياً من رسائل الأقساط في بريدك.")
-                    .font(.caption2).foregroundStyle(.secondary)
+                    .font(DS.caption).foregroundStyle(.white.opacity(0.85))
             }
         }
     }
@@ -765,26 +758,26 @@ struct InstallmentsView: View {
                     }
                 }
             }
-            .padding(.horizontal, 2)
+            .padding(.horizontal, 4)
         }
     }
 
     private var analysisSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
             SectionHeader(title: "تحليل حسب المنصة", icon: "chart.bar.fill")
             GlassCard {
-                VStack(spacing: 14) {
+                VStack(spacing: 16) {
                     ForEach(platformStats, id: \.platform) { stat in
-                        HStack(spacing: 12) {
+                        HStack(spacing: 16) {
                             PlatformTile(platform: stat.platform, size: 42)
                             VStack(alignment: .leading, spacing: 4) {
                                 HStack {
-                                    Text(stat.platform).font(.subheadline.weight(.semibold))
+                                    Text(stat.platform).font(.body.weight(.semibold))
                                     Text("\(stat.count) خطة")
-                                        .font(.caption2).foregroundStyle(.secondary)
+                                        .font(.caption).foregroundStyle(.secondary)
                                     Spacer()
                                     Text("\(money(stat.monthly))/شهر")
-                                        .font(.subheadline.weight(.bold)).monospacedDigit()
+                                        .font(.body.weight(.bold)).monospacedDigit()
                                 }
                                 GeometryReader { geo in
                                     ZStack(alignment: .leading) {
@@ -798,7 +791,7 @@ struct InstallmentsView: View {
                                 }
                                 .frame(height: 7)
                                 Text("المتبقي \(money(stat.remaining))")
-                                    .font(.caption2).foregroundStyle(.secondary)
+                                    .font(.caption).foregroundStyle(.secondary)
                             }
                         }
                     }
@@ -808,13 +801,13 @@ struct InstallmentsView: View {
     }
 
     private var plansSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
             HStack {
                 SectionHeader(title: "خطط الأقساط", icon: "rectangle.stack.fill")
                 Spacer()
                 Button { adding = true } label: {
                     Label("إضافة", systemImage: "plus")
-                        .font(.subheadline.weight(.semibold))
+                        .font(.body.weight(.semibold))
                 }
                 .frame(minHeight: 44)
             }
@@ -839,8 +832,8 @@ struct InstallmentsView: View {
 
     private func planCard(_ p: InstallmentPlan) -> some View {
         GlassCard(tint: p.status == .overdue ? .red : nil) {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 16) {
+                HStack(spacing: 16) {
                     ZStack(alignment: .bottomTrailing) {
                         PlatformTile(platform: p.platform)
                         BrandTile(name: p.merchant, size: 26)
@@ -848,7 +841,7 @@ struct InstallmentsView: View {
                                 .strokeBorder(.white, lineWidth: 1.5))
                             .offset(x: 6, y: 6)
                     }
-                    VStack(alignment: .leading, spacing: 3) {
+                    VStack(alignment: .leading, spacing: 4) {
                         Text(p.title.isEmpty ? p.merchant : p.title)
                             .font(.body.weight(.semibold)).lineLimit(1)
                         Text([p.platform, p.merchant].filter { !$0.isEmpty }
@@ -858,12 +851,12 @@ struct InstallmentsView: View {
                     Spacer(minLength: 8)
                     VStack(alignment: .trailing, spacing: 4) {
                         Text(money(p.installmentAmount))
-                            .font(.headline.weight(.bold)).monospacedDigit()
-                        Text("/ شهر").font(.caption2).foregroundStyle(.secondary)
+                            .font(.title3.weight(.bold)).monospacedDigit()
+                        Text("/ شهر").font(.caption).foregroundStyle(.secondary)
                     }
                 }
                 if let total = p.totalPayments, let paid = p.paidPayments {
-                    VStack(spacing: 6) {
+                    VStack(spacing: 8) {
                         GeometryReader { geo in
                             ZStack(alignment: .leading) {
                                 Capsule().fill(Theme.ink.opacity(0.08))
@@ -884,7 +877,7 @@ struct InstallmentsView: View {
                 HStack(spacing: 8) {
                     Label(p.status.label, systemImage: p.status.icon)
                         .font(.caption.weight(.bold))
-                        .padding(.horizontal, 9).padding(.vertical, 4)
+                        .padding(.horizontal, 8).padding(.vertical, 4)
                         .background(p.status.color.opacity(0.15), in: Capsule())
                         .foregroundStyle(p.status.color)
                     if p.nextDueDate != nil {
@@ -899,9 +892,9 @@ struct InstallmentsView: View {
                     }
                 }
                 if !p.note.isEmpty {
-                    Text(p.note).font(.caption2).foregroundStyle(.secondary)
+                    Text(p.note).font(.caption).foregroundStyle(.secondary)
                 }
-                HStack(spacing: 10) {
+                HStack(spacing: 8) {
                     if p.status == .active || p.status == .overdue {
                         Button {
                             withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) {
@@ -1041,7 +1034,7 @@ struct MoreView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 14) {
+                VStack(spacing: 16) {
                     moreLink(icon: "calendar", color: Theme.coral,
                              title: "تقويم التجديدات والأقساط",
                              subtitle: "كل المواعيد القادمة بأيامها") {
@@ -1060,7 +1053,7 @@ struct MoreView: View {
                     GlassCard(tint: Theme.gold) {
                         VStack(alignment: .leading, spacing: 8) {
                             Label("مالك كله في مكان واحد", systemImage: "sparkles")
-                                .font(.headline).symbolRenderingMode(.hierarchical)
+                                .font(DS.title).symbolRenderingMode(.hierarchical)
                             HStack(spacing: 16) {
                                 miniStat("اشتراكات/شهر", money(store.monthlyTotal))
                                 miniStat("أقساط/شهر", money(store.installmentsMonthlyTotal))
@@ -1072,7 +1065,7 @@ struct MoreView: View {
                     }
                 }
                 .padding(.horizontal, 16)
-                .padding(.bottom, 28)
+                .padding(.bottom, 32)
             }
             .background(AmbientBackground())
             .navigationTitle("المزيد")
@@ -1080,9 +1073,9 @@ struct MoreView: View {
     }
 
     private func miniStat(_ title: String, _ value: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(title).font(.caption2).foregroundStyle(.secondary)
-            Text(value).font(.subheadline.weight(.bold)).monospacedDigit()
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title).font(.caption).foregroundStyle(.secondary)
+            Text(value).font(.body.weight(.bold)).monospacedDigit()
         }
     }
 
@@ -1092,7 +1085,7 @@ struct MoreView: View {
     ) -> some View {
         NavigationLink { destination() } label: {
             GlassCard {
-                HStack(spacing: 14) {
+                HStack(spacing: 16) {
                     Image(systemName: icon)
                         .font(.title3.weight(.semibold)).foregroundStyle(.white)
                         .frame(width: 50, height: 50)
@@ -1104,7 +1097,7 @@ struct MoreView: View {
                         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
                             .strokeBorder(.white.opacity(0.7), lineWidth: 0.8))
                         .shadow(color: color.opacity(0.35), radius: 9, y: 5)
-                    VStack(alignment: .leading, spacing: 3) {
+                    VStack(alignment: .leading, spacing: 4) {
                         Text(title).font(.body.weight(.semibold))
                             .foregroundStyle(Theme.ink)
                         Text(subtitle).font(.caption).foregroundStyle(.secondary)

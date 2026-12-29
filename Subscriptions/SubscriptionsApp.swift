@@ -49,6 +49,90 @@ enum Theme {
     static let cornerSmall: CGFloat = 18
 }
 
+
+// MARK: - Design system (6 UI principles, 2026-12-29)
+// 1) Visual hierarchy: one hero number, biggest on screen. 2) 8-point grid.
+// 3) Type scale cut to 4 steps. 4) Full-bleed hero. 5) Layered glass details.
+// 6) Ambient light (see AmbientBackground glow + hero light orbs).
+enum DS {
+    /// 8-point grid (4 = half-step for tight label stacks only).
+    static let half: CGFloat = 4
+    static let s1: CGFloat = 8
+    static let s2: CGFloat = 16
+    static let s3: CGFloat = 24
+    static let s4: CGFloat = 32
+    /// 4-step type scale: hero / title / body / caption. Nothing else.
+    static let hero = Font.system(size: 44, weight: .bold, design: .rounded)
+    static let title = Font.title3.weight(.semibold)
+    static let body = Font.body
+    static let caption = Font.caption
+}
+
+/// Full-bleed hero: gradient runs edge-to-edge past the page gutter,
+/// rounded only at the bottom, with soft ambient light orbs inside.
+/// Content sits on top; detail stats float as layered glass (HeroGlassStat).
+struct FullBleedHero<Content: View>: View {
+    var colors: [Color]
+    @ViewBuilder var content: Content
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    var body: some View {
+        let shape = UnevenRoundedRectangle(bottomLeadingRadius: DS.s4,
+                                           bottomTrailingRadius: DS.s4,
+                                           style: .continuous)
+        content
+            .padding(.horizontal, DS.s3)
+            .padding(.vertical, DS.s3)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .foregroundStyle(.white)
+            .background {
+                ZStack {
+                    LinearGradient(colors: colors,
+                                   startPoint: .topLeading, endPoint: .bottomTrailing)
+                    if !reduceTransparency {
+                        // Ambient light: one warm key light, one cool fill.
+                        Circle().fill(Color.white.opacity(0.35))
+                            .frame(width: 280, height: 280).blur(radius: 70)
+                            .offset(x: -120, y: -140)
+                        Circle().fill(Theme.violet.opacity(0.45))
+                            .frame(width: 240, height: 240).blur(radius: 80)
+                            .offset(x: 150, y: 120)
+                    }
+                }
+            }
+            .clipShape(shape)
+            .overlay(shape.strokeBorder(
+                LinearGradient(colors: [.white.opacity(0.45), .clear],
+                               startPoint: .top, endPoint: .bottom),
+                lineWidth: 0.8))
+            .shadow(color: (colors.first ?? Theme.gold).opacity(0.38),
+                    radius: DS.s3, y: DS.s2)
+            .padding(.horizontal, -DS.s2) // bleed past the 16pt page gutter
+    }
+}
+
+/// Layered glass detail floating on the hero gradient.
+struct HeroGlassStat: View {
+    let title: String
+    let value: String
+    var body: some View {
+        VStack(alignment: .leading, spacing: DS.half) {
+            Text(title).font(DS.caption).foregroundStyle(.white.opacity(0.85))
+            Text(value).font(DS.body.weight(.bold)).monospacedDigit()
+                .lineLimit(1).minimumScaleFactor(0.75)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, DS.s2)
+        .padding(.vertical, DS.s1)
+        .background(Color.white.opacity(0.16),
+                    in: RoundedRectangle(cornerRadius: DS.s2, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: DS.s2, style: .continuous)
+            .strokeBorder(.white.opacity(0.28), lineWidth: 0.8))
+        .shadow(color: .black.opacity(0.12), radius: DS.s1, y: DS.half)
+        .accessibilityElement(children: .combine)
+    }
+}
+
 /// Ambient backdrop the glass floats over: deep navy, soft colour orbs, subtle vignette.
 /// Honours Reduce Transparency by flattening to a solid, higher-contrast ground.
 struct AmbientBackground: View {
@@ -58,6 +142,10 @@ struct AmbientBackground: View {
             LinearGradient(colors: [Theme.navy, Theme.indigo, Theme.navy],
                            startPoint: .top, endPoint: .bottom)
             if !reduceTransparency {
+                // Ambient key light washing down from the top of the screen.
+                Ellipse().fill(Color(red: 0.45, green: 0.98, blue: 0.85).opacity(0.38))
+                    .frame(width: 520, height: 340).blur(radius: 90)
+                    .offset(y: -340)
                 Circle().fill(Color(red: 0.35, green: 0.95, blue: 0.78).opacity(0.45))
                     .frame(width: 340, height: 340).blur(radius: 90)
                     .offset(x: -140, y: -320)
@@ -67,6 +155,9 @@ struct AmbientBackground: View {
                 Circle().fill(Theme.violet.opacity(0.28))
                     .frame(width: 320, height: 320).blur(radius: 100)
                     .offset(x: -120, y: 360)
+                // Gentle vignette so cards read as floating above the ground.
+                LinearGradient(colors: [.clear, Theme.ink.opacity(0.07)],
+                               startPoint: .center, endPoint: .bottom)
             }
         }
         .ignoresSafeArea()
@@ -109,7 +200,8 @@ struct GlassSurface<S: InsettableShape>: ViewModifier {
                     LinearGradient(colors: [.white.opacity(0.55), Theme.ink.opacity(0.10), .white.opacity(0.35)],
                                    startPoint: .top, endPoint: .bottom),
                     lineWidth: increasedContrast ? 1.4 : 0.8))
-                .shadow(color: Theme.goldDeep.opacity(0.22), radius: 22, y: 12)
+                .shadow(color: Theme.goldDeep.opacity(0.22), radius: 24, y: 16)
+                .shadow(color: Theme.goldDeep.opacity(0.10), radius: 48, y: 24)
         } else {
             content
                 .background {
@@ -128,7 +220,8 @@ struct GlassSurface<S: InsettableShape>: ViewModifier {
                                             .white.opacity(0.35)],
                                    startPoint: .top, endPoint: .bottom),
                     lineWidth: increasedContrast ? 1.4 : 0.8))
-                .shadow(color: Theme.goldDeep.opacity(0.16), radius: 22, y: 12)
+                .shadow(color: Theme.goldDeep.opacity(0.16), radius: 24, y: 16)
+                .shadow(color: Theme.goldDeep.opacity(0.08), radius: 48, y: 24)
         }
     }
 }
@@ -144,9 +237,9 @@ struct GlassPrimaryButtonStyle: ButtonStyle {
     var tint: Color = Theme.gold
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.headline)
+            .font(DS.title)
             .foregroundStyle(.white)
-            .frame(maxWidth: .infinity, minHeight: 50)
+            .frame(maxWidth: .infinity, minHeight: 48)
             .background(Theme.accentGradient, in: Capsule())
             .overlay(Capsule().strokeBorder(
                 LinearGradient(colors: [.white.opacity(0.7), .white.opacity(0.15)],
@@ -162,10 +255,10 @@ struct GlassPrimaryButtonStyle: ButtonStyle {
 struct GlassButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.subheadline.weight(.semibold))
+            .font(.body.weight(.semibold))
             .foregroundStyle(.primary)
             .frame(minHeight: 44)
-            .padding(.horizontal, 18)
+            .padding(.horizontal, 16)
             .glass(in: Capsule())
             .scaleEffect(configuration.isPressed ? 0.96 : 1)
             .opacity(configuration.isPressed ? 0.85 : 1)
@@ -185,20 +278,20 @@ struct FilterChip: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 6) {
+            HStack(spacing: 8) {
                 if let icon { Image(systemName: icon).font(.caption.weight(.bold)) }
-                Text(title).font(.subheadline.weight(selected ? .bold : .medium))
+                Text(title).font(.body.weight(selected ? .bold : .medium))
                 if let count {
                     Text("\(count)")
-                        .font(.caption2.weight(.bold))
-                        .padding(.horizontal, 6).padding(.vertical, 2)
+                        .font(.caption.weight(.bold))
+                        .padding(.horizontal, 8).padding(.vertical, 4)
                         .background(selected ? Color.white.opacity(0.28) : Theme.ink.opacity(0.08),
                                     in: Capsule())
                 }
             }
             .foregroundStyle(selected ? .white : Theme.ink)
             .frame(minHeight: 44)
-            .padding(.horizontal, 14)
+            .padding(.horizontal, 16)
             .background {
                 if selected {
                     Capsule().fill(Theme.accentGradient)
@@ -296,7 +389,7 @@ struct StatusBadge: View {
         Label(status.label, systemImage: status.icon)
             .font(.caption.weight(.bold))
             .labelStyle(.titleAndIcon)
-            .padding(.horizontal, 9).padding(.vertical, 4)
+            .padding(.horizontal, 8).padding(.vertical, 4)
             .background(status.color.opacity(0.18), in: Capsule())
             .overlay(Capsule().strokeBorder(status.color.opacity(0.45), lineWidth: 0.7))
             .foregroundStyle(status.color)
@@ -347,32 +440,32 @@ func daysText(_ s: Subscription) -> String? {
 struct SubRow: View {
     let s: Subscription
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 16) {
             IconTile(s: s)
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 4) {
                 Text(s.name).font(.body.weight(.semibold)).lineLimit(1)
                 Text(s.plan.isEmpty ? s.category : s.plan)
                     .font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 if s.renewal != nil {
                     Label("\(dateText(s))\(daysText(s).map { " · \($0)" } ?? "")",
                           systemImage: "calendar")
-                        .font(.caption2)
+                        .font(.caption)
                         .foregroundStyle((s.daysLeft ?? 99) <= 3 && s.status == .active
                                          ? Color.orange : .secondary)
                         .lineLimit(1)
                 }
             }
             Spacer(minLength: 8)
-            VStack(alignment: .trailing, spacing: 5) {
+            VStack(alignment: .trailing, spacing: 8) {
                 if let p = s.price, p > 0 {
-                    Text(money(p)).font(.subheadline.weight(.bold))
+                    Text(money(p)).font(.body.weight(.bold))
                         .monospacedDigit()
-                    Text("/ \(s.cycle)").font(.caption2).foregroundStyle(.secondary)
+                    Text("/ \(s.cycle)").font(.caption).foregroundStyle(.secondary)
                 }
                 StatusBadge(status: s.status)
             }
         }
-        .padding(.vertical, 6)
+        .padding(.vertical, 8)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
@@ -384,7 +477,7 @@ struct SectionHeader: View {
     let icon: String
     var body: some View {
         Label(title, systemImage: icon)
-            .font(.headline)
+            .font(DS.title)
             .foregroundStyle(.primary)
             .symbolRenderingMode(.hierarchical)
             .accessibilityAddTraits(.isHeader)
