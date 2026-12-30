@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-29 08:00",
+  "updatedAt": "2026-12-30 08:00",
   "items": [
     {
       "id": "google-ai-plus",
@@ -177,11 +177,11 @@
       "price": null,
       "currency": "SAR",
       "cycle": "شهري",
-      "status": "unknown",
-      "renewalDate": null,
+      "status": "onHold",
+      "renewalDate": "2027-01-14",
       "channel": "Google Play",
       "category": "تخزين",
-      "note": "انتهى 2026-11-18 ثم Welcome back 2026-11-29، لا إيصال مؤكد"
+      "note": "تعثر الدفع 2026-12-29؛ العضوية تنتهي 2027-01-14 إن لم تُحدّث وسيلة الدفع (المستخدم 44.13 GB)، لا إيصال مؤكد"
     },
     {
       "id": "roll",
