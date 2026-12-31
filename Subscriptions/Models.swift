@@ -140,6 +140,23 @@ struct Expense: Identifiable, Codable, Hashable {
         }
     }
     var isIncome: Bool { txnKind == "دخل" || txnKind == "راتب" }
+    /// مفتاح الترتيب: التاريخ + وقت العملية إن وُجد في النوت (HH:mm)،
+    /// عشان أحدث عملية شراء تكون أول وحدة دائماً.
+    var sortTimestamp: TimeInterval {
+        var t = (dateValue ?? .distantPast).timeIntervalSince1970
+        if let r = note.range(of: #"\b\d{1,2}:\d{2}\b"#, options: .regularExpression) {
+            let parts = note[r].split(separator: ":")
+            if parts.count == 2, let h = Double(parts[0]), let m = Double(parts[1]) {
+                t += h * 3600 + m * 60
+            }
+        }
+        return t
+    }
+    /// الأحدث أولاً (تنازلي بالتاريخ والوقت).
+    static func newestFirst(_ a: Expense, _ b: Expense) -> Bool {
+        if a.sortTimestamp != b.sortTimestamp { return a.sortTimestamp > b.sortTimestamp }
+        return a.id > b.id
+    }
 }
 
 /// راتب مستلم يدخله مصعب (تذكير يوم 24 من كل شهر).
@@ -330,6 +347,7 @@ final class Store: ObservableObject {
     func upsertExpense(_ e: Expense) {
         if let i = expenses.firstIndex(where: { $0.id == e.id }) { expenses[i] = e }
         else { expenses.append(e) }
+        expenses.sort(by: Expense.newestFirst)
         saveFinance()
     }
     func deleteExpense(_ e: Expense) { expenses.removeAll { $0.id == e.id }; saveFinance() }
@@ -513,7 +531,7 @@ final class Store: ObservableObject {
                         source: r.source, note: r.note, userAdded: false, kind: r.kind, bank: r.bank)
             }
             merged.append(contentsOf: expenses.filter { $0.userAdded })
-            expenses = merged
+            expenses = merged.sorted(by: Expense.newestFirst)
         }
         if let remote = payload.installments {
             let localByID = Dictionary(uniqueKeysWithValues: installments.map { ($0.id, $0) })

@@ -47,7 +47,7 @@ struct HomeView: View {
                 $0.category.localizedCaseInsensitiveContains(query)
             }
         }
-        return rows.sorted { $0.date > $1.date }
+        return rows.sorted(by: Expense.newestFirst)
     }
 
     var body: some View {

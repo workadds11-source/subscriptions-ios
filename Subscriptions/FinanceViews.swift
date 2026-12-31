@@ -294,7 +294,7 @@ struct ExpensesView: View {
             }
         }
         return list.sorted {
-            sortByAmount ? $0.amount > $1.amount : $0.date > $1.date
+            sortByAmount ? $0.amount > $1.amount : Expense.newestFirst($0, $1)
         }
     }
 
