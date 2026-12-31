@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-31 12:31",
+  "updatedAt": "2026-12-31 12:37",
   "items": [
     {
       "id": "google-ai-plus",
@@ -653,6 +653,48 @@
     }
   ],
   "expenses": [
+    {
+      "id": "exp-d360-20261230-wafar-aktar-17895-1",
+      "title": "WAFAR AKTAR FOR TRADING C",
+      "merchant": "WAFAR AKTAR FOR TRADING C",
+      "amount": 178.95,
+      "currency": "SAR",
+      "date": "2026-12-30",
+      "category": "مشتريات",
+      "source": "رسالة بنك",
+      "note": "شراء نقاط بيع D360 17:12",
+      "kind": "مشتريات",
+      "paymentLabel": "",
+      "bank": "D360"
+    },
+    {
+      "id": "exp-d360-20261230-wafar-aktar-1150-1",
+      "title": "WAFAR AKTAR FOR TRADING C",
+      "merchant": "WAFAR AKTAR FOR TRADING C",
+      "amount": 11.5,
+      "currency": "SAR",
+      "date": "2026-12-30",
+      "category": "مشتريات",
+      "source": "رسالة بنك",
+      "note": "شراء نقاط بيع D360 17:16",
+      "kind": "مشتريات",
+      "paymentLabel": "",
+      "bank": "D360"
+    },
+    {
+      "id": "exp-d360-20261230-ammar-bakeries-1200-1",
+      "title": "AMMAR BAKERIES",
+      "merchant": "AMMAR BAKERIES",
+      "amount": 12.0,
+      "currency": "SAR",
+      "date": "2026-12-30",
+      "category": "مطاعم",
+      "source": "رسالة بنك",
+      "note": "شراء نقاط بيع D360 17:25",
+      "kind": "مشتريات",
+      "paymentLabel": "",
+      "bank": "D360"
+    },
     {
       "id": "exp-thesify-20261226",
       "title": "thesify SA",
